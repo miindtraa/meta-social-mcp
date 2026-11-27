@@ -1,0 +1,35 @@
+{
+  "name": "meta-social-mcp",
+  "version": "1.0.0",
+  "description": "Self-hosted MCP server for Instagram + Facebook Pages via the official Meta Graph API",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "start:http": "MCP_TRANSPORT=http node dist/index.js",
+    "test": "tsc && node test/e2e.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "type": "module",
+  "bin": {
+    "meta-social-mcp": "dist/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "optionalDependencies": {
+    "playwright": "^1.63.0"
+  }
+}

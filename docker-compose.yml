@@ -1,0 +1,12 @@
+services:
+  meta-social:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MCP_TRANSPORT: http
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    ports:
+      - "8787:8787"

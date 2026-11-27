@@ -1,0 +1,182 @@
+// End-to-end test: drives the real MCP server over stdio against the mock Graph API.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import assert from "node:assert/strict";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { startMock } from "./mock-graph.mjs";
+
+const mock = await startMock();
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "msm-"));
+const png = path.join(tmp, "post.png");
+fs.writeFileSync(png, Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201ad5b1d850000000049454e44ae426082", "hex"));
+const mp4 = path.join(tmp, "reel.mp4");
+fs.writeFileSync(mp4, Buffer.alloc(4096, 7));
+
+const transport = new StdioClientTransport({
+  command: "node",
+  args: [path.resolve("dist/index.js")],
+  env: {
+    ...process.env,
+    META_GRAPH_HOST: mock.base,
+    META_ACCESS_TOKEN: "test-token",
+    DATA_DIR: path.join(tmp, "data"),
+    AUTOPILOT_ENABLED: "false",
+    PUBLISH_WAIT_SEC: "20",
+    TIMEZONE: "Asia/Kolkata",
+  },
+  stderr: "pipe",
+});
+const client = new Client({ name: "e2e", version: "1" });
+await client.connect(transport);
+
+let passed = 0;
+async function call(name, args = {}) {
+  const r = await client.callTool({ name, arguments: args });
+  const text = r.content.find((c) => c.type === "text")?.text;
+  if (r.isError) throw new Error(`${name} failed: ${text}`);
+  return { json: JSON.parse(text), raw: r };
+}
+async function test(label, fn) {
+  await fn();
+  passed++;
+  console.log(`ok  ${label}`);
+}
+const callsTo = (re, method = "POST") => mock.calls.filter((c) => c.method === method && re.test(c.path));
+
+await test("lists tools", async () => {
+  const { tools } = await client.listTools();
+  console.log(`    ${tools.length} tools`);
+  assert.ok(tools.length >= 35);
+});
+
+await test("discovers accounts", async () => {
+  const { json } = await call("meta_accounts");
+  assert.equal(json[0].instagram, "@miindtraa");
+});
+
+await test("token status", async () => {
+  const { json } = await call("meta_token_status");
+  assert.equal(json.token.expires, "never");
+  assert.equal(json.instagramPublishingLimit.quota_usage, 2);
+});
+
+await test("publish image from a LOCAL file (rehosted via Page photo) + first comment", async () => {
+  const { json } = await call("ig_publish", { type: "image", media: [{ source: png, alt_text: "alt" }], caption: "Hello #nqh", first_comment: "Link in bio" });
+  assert.equal(json.status, "published");
+  const create = callsTo(/IG1\/media$/).at(-1);
+  assert.equal(create.body.image_url, "https://scontent.fbcdn.net/fake.jpg");
+  assert.equal(create.body.alt_text, "alt");
+  assert.ok(json.firstCommentId);
+});
+
+await test("publish REEL from local mp4 via resumable upload + cross-post to Facebook", async () => {
+  const before = mock.calls.length;
+  const { json } = await call("ig_publish", { type: "reel", media: [mp4], caption: "Reel", also_facebook: true, collaborators: ["@friend"] });
+  assert.equal(json.status, "published");
+  const create = mock.calls.slice(before).find((c) => /IG1\/media$/.test(c.path));
+  assert.equal(create.body.upload_type, "resumable");
+  assert.equal(create.body.collaborators, '["friend"]');
+  const uploads = mock.calls.slice(before).filter((c) => c.path.startsWith("/rupload/"));
+  assert.equal(uploads.length, 2, "IG + FB uploads");
+  assert.equal(json.facebook.platform, "facebook");
+});
+
+await test("carousel from URLs creates children then parent", async () => {
+  const before = mock.calls.length;
+  const { json } = await call("ig_publish", { type: "carousel", media: ["https://x.com/a.jpg", "https://x.com/b.mp4"], caption: "Swipe" });
+  assert.equal(json.status, "published");
+  const creates = mock.calls.slice(before).filter((c) => /IG1\/media$/.test(c.path));
+  assert.equal(creates.length, 3);
+  assert.equal(creates[1].body.video_url, "https://x.com/b.mp4");
+  assert.equal(creates[2].body.media_type, "CAROUSEL");
+});
+
+await test("caption validation rejects 31 hashtags", async () => {
+  const r = await client.callTool({ name: "ig_publish", arguments: { type: "image", media: ["https://x.com/a.jpg"], caption: Array.from({ length: 31 }, (_, i) => `#t${i}`).join(" ") } });
+  assert.ok(r.isError);
+});
+
+await test("competitor research retries without view_count and ranks posts", async () => {
+  const { json } = await call("ig_competitor_research", { usernames: ["@rival"], posts: 10 });
+  assert.equal(json["@rival"].topPosts[0].hook, "Hook one");
+  assert.equal(json["@rival"].postsPerWeek, 0.5 * 2 * 1.5);
+});
+
+await test("post insights falls back per metric when one is rejected", async () => {
+  const { json } = await call("post_insights", { id: "M100" });
+  assert.ok(json.metrics.views);
+  assert.ok(json.unavailable.reels_skip_rate);
+});
+
+await test("performance report labels winners/flops", async () => {
+  const { json } = await call("ig_performance_report", { posts: 10 });
+  assert.equal(json.postsAnalysed, 2);
+  assert.ok(json.bestDays.length);
+});
+
+await test("brand profile merge", async () => {
+  await call("brand_profile_set", { voice: "warm, clinical", colors: ["#F7F3EE"] });
+  const { json } = await call("brand_profile_set", { offer: "D1 ₹499" });
+  assert.equal(json.voice, "warm, clinical");
+  assert.equal(json.offer, "D1 ₹499");
+});
+
+let ruleId;
+await test("comment-to-DM rule: dry run sends nothing", async () => {
+  const { json: rule } = await call("autoreply_rule_create", {
+    name: "Guide",
+    keywords: ["guide"],
+    public_replies: ["Sent it to your DMs {username}!"],
+    dm_message: "Hi {username}, here it is: https://example.com/guide",
+  });
+  ruleId = rule.id;
+  const before = mock.calls.length;
+  const { json } = await call("autoreply_run_now", { dry_run: true });
+  assert.equal(json.actions.length, 1, "only alice matches; bob has no keyword; own comment skipped");
+  assert.equal(json.actions[0].publicReply, "Sent it to your DMs @alice!");
+  assert.equal(mock.calls.slice(before).filter((c) => c.method === "POST").length, 0);
+});
+
+await test("comment-to-DM rule: live run replies + private DM once, never twice", async () => {
+  const { json } = await call("autoreply_run_now", { dry_run: false });
+  assert.equal(json.actions.length, 1);
+  assert.ok(json.actions[0].dmSent && json.actions[0].publicReplied);
+  const dm = callsTo(/PAGE1\/messages$/).at(-1);
+  assert.equal(dm.body.recipient, '{"comment_id":"cm1"}');
+  assert.match(dm.body.message, /Hi alice, here it is/);
+  const { json: again } = await call("autoreply_run_now", { dry_run: false });
+  assert.equal(again.actions.length, 0);
+  const { json: leads } = await call("leads_list", { export_csv: true });
+  assert.equal(leads.count, 1);
+  assert.ok(fs.existsSync(leads.file));
+});
+
+await test("draft -> schedule -> queue publishes it", async () => {
+  const { json: d } = await call("draft_save", { type: "image", media: ["https://x.com/s.jpg"], caption: "Scheduled one", title: "Test" });
+  const { json: s } = await call("schedule_post", { draft_id: d.id, run_at: new Date(Date.now() + 1000).toISOString() });
+  await new Promise((r) => setTimeout(r, 1200));
+  const { json: q } = await call("publish_queue_run");
+  assert.equal(q.scheduled[0].status, "published");
+  const { json: list } = await call("schedule_list", { include_done: true });
+  assert.equal(list.find((x) => x.id === s.scheduled).status, "published");
+  const { json: dd } = await call("draft_list", { draft_id: d.id });
+  assert.equal(dd.status, "published");
+});
+
+await test("render carousel to PNG with Playwright", async () => {
+  const { json, raw } = await call("render_carousel", {
+    slides: [{ kicker: "NQH", title: "3 signs your body is **holding stress**", body: "Swipe to see them" }, { title: "Sign 1", body: "Shallow breath" }],
+    handle: "@miindtraa",
+    font: "Inter",
+  });
+  assert.equal(json.files.length, 2);
+  assert.ok(raw.content.some((c) => c.type === "image"));
+  fs.copyFileSync(json.files[0], path.resolve("docs/sample-slide.png"));
+});
+
+console.log(`\n${passed} tests passed`);
+await client.close();
+mock.close();
+process.exit(0);

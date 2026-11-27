@@ -80,7 +80,11 @@ export async function readBytes(source: string): Promise<{ bytes: Buffer; mime: 
     const ext = extOf(url) || (ct.startsWith("video/") ? ".mp4" : ".jpg");
     return { bytes, mime: ct || MIME[ext] || "application/octet-stream", filename: `upload${ext}` };
   }
-  const p = source.replace(/^file:\/\//, "");
+  const p = path.resolve(source.replace(/^file:\/\//, ""));
+  // On a hosted server, only files the connector itself made (e.g. rendered slides) may be read.
+  if (config.transport === "http" && !p.startsWith(config.dataDir + path.sep)) {
+    throw new Error("On the hosted server, use a link (Google Drive, Dropbox, Canva export) instead of a file path.");
+  }
   if (!fs.existsSync(p)) throw new Error(`File not found: ${p}`);
   const ext = extOf(p);
   return { bytes: fs.readFileSync(p), mime: MIME[ext] || "application/octet-stream", filename: path.basename(p) };

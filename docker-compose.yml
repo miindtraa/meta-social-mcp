@@ -1,12 +1,33 @@
+# Production: the connector + Caddy (automatic HTTPS). Started by deploy/install.sh.
 services:
-  meta-social:
+  app:
     build: .
     restart: unless-stopped
     env_file: .env
     environment:
       MCP_TRANSPORT: http
       DATA_DIR: /data
+      PORT: "8787"
     volumes:
       - ./data:/data
+    expose:
+      - "8787"
+
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
     ports:
-      - "8787:8787"
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

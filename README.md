@@ -47,6 +47,8 @@ npm run build
 
 Then do the one-time Meta setup in **[SETUP.md](SETUP.md)** and fill in `.env`.
 
+> Want it on claude.ai and your phone without keeping a laptop on? Skip this section and use **[RUN-IT.md](RUN-IT.md)** instead.
+
 Carousel rendering needs a browser once:
 
 ```bash
@@ -82,43 +84,9 @@ Restart Claude Desktop. The scheduler and comment rules run in the background wh
 claude mcp add meta-social -e ENV_FILE=/full/path/meta-social-mcp/.env -e DATA_DIR=/full/path/meta-social-mcp/data -- node /full/path/meta-social-mcp/dist/index.js
 ```
 
-### Option C: claude.ai, the mobile app, and 24/7 autopilot
+### Option C (recommended): claude.ai and the phone app, running 24/7 with no laptop
 
-Run it as a small web server so it works from any device and keeps scheduling and answering comments when your laptop is off.
-
-1. Add to `.env`: `MCP_TRANSPORT=http` and a long random `MCP_PATH_SECRET`:
-
-   ```bash
-   node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
-   ```
-
-2. Run it somewhere that stays on, with HTTPS in front. Free ways to do that:
-   - **Your own PC + Cloudflare Tunnel** (free). Install `cloudflared`, then expose the server:
-
-     ```bash
-     npm run start:http
-     ```
-
-     ```bash
-     cloudflared tunnel --url http://localhost:8787
-     ```
-
-     The quick tunnel URL changes on restart. For a fixed address, create a named tunnel on a domain you have in Cloudflare (free plan), e.g. `social.miindtraa.com`.
-   - **A free cloud VM** (Oracle Cloud Always Free, or Google Cloud's free e2-micro) with Docker:
-
-     ```bash
-     docker compose up -d --build
-     ```
-
-     Put a Cloudflare Tunnel or Caddy in front for HTTPS.
-3. Set `PUBLIC_BASE_URL` to that HTTPS address.
-4. In claude.ai: Settings > Connectors > **Add custom connector**, URL:
-
-   ```
-   https://your-address/mcp/<MCP_PATH_SECRET>
-   ```
-
-   The secret in the path is the password. Do not share the URL.
+Follow **[RUN-IT.md](RUN-IT.md)**. You paste one script into Oracle Cloud's free server form, wait 15 minutes, and add the connector URL in claude.ai. HTTPS, the scheduler, comment rules and nightly self-updates are all set up for you. Cost: $0.
 
 ## Using it
 

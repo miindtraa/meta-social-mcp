@@ -1,7 +1,7 @@
 // A fake Meta Graph API for offline end-to-end tests. Records every call.
 import express from "express";
 
-export function startMock(port = 0) {
+export function startMock(port = 0, host = "127.0.0.1", publicBase = "") {
   const app = express();
   const calls = [];
   const containers = new Map(); // id -> { polls, video }
@@ -158,8 +158,8 @@ export function startMock(port = 0) {
   app.use((q, r) => r.status(404).json({ error: { message: `mock: no route ${q.method} ${q.path}`, code: 100 } }));
 
   return new Promise((resolve) => {
-    const srv = app.listen(port, "127.0.0.1", () => {
-      base = `http://127.0.0.1:${srv.address().port}`;
+    const srv = app.listen(port, host, () => {
+      base = publicBase || `http://127.0.0.1:${srv.address().port}`;
       resolve({ base, calls, close: () => srv.close() });
     });
   });

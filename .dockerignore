@@ -1,0 +1,7 @@
+node_modules
+dist
+data
+.env
+.git
+*.zip
+CONNECTOR_URL.txt

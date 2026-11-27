@@ -73,8 +73,9 @@ export async function renderCarousel(slides: Slide[], theme: Theme, size: keyof 
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     for (let i = 0; i < slides.length; i++) {
       await page.setContent(slideHtml(slides[i], theme, i, slides.length, w, h), { waitUntil: "networkidle" });
-      const file = path.join(dir, `slide-${String(i + 1).padStart(2, "0")}.png`);
-      await page.screenshot({ path: file, type: "png" });
+      const file = path.join(dir, `slide-${String(i + 1).padStart(2, "0")}.jpg`);
+      // Instagram only accepts JPEG
+      await page.screenshot({ path: file, type: "jpeg", quality: 92 });
       files.push(file);
     }
   } finally {

@@ -73,14 +73,26 @@ await test("publish image from a LOCAL file (rehosted via Page photo) + first co
 
 await test("publish REEL from local mp4 via resumable upload + cross-post to Facebook", async () => {
   const before = mock.calls.length;
-  const { json } = await call("ig_publish", { type: "reel", media: [mp4], caption: "Reel", also_facebook: true, collaborators: ["@friend"] });
+  const { json } = await call("ig_publish", {
+    type: "reel", media: [mp4], caption: "Reel", also_facebook: true, collaborators: ["@friend"], ai_generated: true, trial_reel: "MANUAL",
+  });
   assert.equal(json.status, "published");
   const create = mock.calls.slice(before).find((c) => /IG1\/media$/.test(c.path));
   assert.equal(create.body.upload_type, "resumable");
   assert.equal(create.body.collaborators, '["friend"]');
+  assert.equal(create.body.is_ai_generated, "true");
+  assert.equal(create.body.trial_params, '{"graduation_strategy":"MANUAL"}');
   const uploads = mock.calls.slice(before).filter((c) => c.path.startsWith("/rupload/"));
   assert.equal(uploads.length, 2, "IG + FB uploads");
   assert.equal(json.facebook.platform, "facebook");
+});
+
+await test("public PNG URL is converted to JPEG via the Page (Instagram rejects PNG)", async () => {
+  const before = mock.calls.length;
+  await call("ig_publish", { type: "image", media: [`${mock.base}/files/a.png`], caption: "png" });
+  const recent = mock.calls.slice(before);
+  assert.ok(recent.some((c) => c.method === "POST" && /PAGE1\/photos$/.test(c.path)));
+  assert.equal(recent.find((c) => /IG1\/media$/.test(c.path)).body.image_url, "https://scontent.fbcdn.net/fake.jpg");
 });
 
 await test("carousel from URLs creates children then parent", async () => {
@@ -165,15 +177,16 @@ await test("draft -> schedule -> queue publishes it", async () => {
   assert.equal(dd.status, "published");
 });
 
-await test("render carousel to PNG with Playwright", async () => {
+await test("render carousel to JPEG with Playwright", async () => {
   const { json, raw } = await call("render_carousel", {
     slides: [{ kicker: "NQH", title: "3 signs your body is **holding stress**", body: "Swipe to see them" }, { title: "Sign 1", body: "Shallow breath" }],
     handle: "@miindtraa",
     font: "Inter",
   });
   assert.equal(json.files.length, 2);
-  assert.ok(raw.content.some((c) => c.type === "image"));
-  fs.copyFileSync(json.files[0], path.resolve("docs/sample-slide.png"));
+  assert.ok(raw.content.some((c) => c.type === "image" && c.mimeType === "image/jpeg"));
+  const head = fs.readFileSync(json.files[0]).subarray(0, 2);
+  assert.ok(head[0] === 0xff && head[1] === 0xd8, "slides are real JPEGs");
 });
 
 console.log(`\n${passed} tests passed`);

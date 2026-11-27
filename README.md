@@ -14,9 +14,9 @@ It covers what paid Instagram connectors for Claude do (research, brand profile,
 | **Brand memory** | `brand_profile_get`, `brand_profile_set` (offer, audience, voice, colours, rules, CTA keywords) |
 | **Research** | `ig_competitor_research` (any public Business/Creator account: top posts, hooks, posting rate, format mix, engagement), `ig_hashtag_research`, `ig_mentions` |
 | **Audit your own account** | `ig_performance_report` (winners, flops, best format, best days and hours), `post_insights`, `account_insights` (incl. audience demographics) |
-| **Create** | `render_carousel` (text or HTML to 1080x1350 PNGs in your brand colours) |
+| **Create** | `render_carousel` (text or HTML to 1080x1350 JPEGs in your brand colours) |
 | **Content library** | `draft_save`, `draft_list`, `draft_delete`, `draft_publish` |
-| **Publish** | `ig_publish` (image, carousel, reel, story; optional cross-post to Facebook; first comment; collaborators; tags; alt text), `fb_publish` (text, link, photos, video, reel, story; native scheduling) |
+| **Publish** | `ig_publish` (image, carousel, reel, story; optional cross-post to Facebook; first comment; collaborators; tags; alt text; AI info label; Trial Reels), `fb_publish` (text, link, photos, video, reel, story; native scheduling) |
 | **Schedule** | `schedule_post`, `schedule_list`, `schedule_cancel`, `publish_queue_run` |
 | **Comments** | `comment_inbox` (unanswered comments across recent posts), `comments_list`, `comment_reply`, `comment_moderate`, `ig_toggle_comments` |
 | **DMs** | `dm_conversations`, `dm_messages`, `dm_send`, `private_reply` (DM a commenter) |
@@ -141,7 +141,7 @@ Claude will ask before anything goes public. Publishing, replying and DM tools a
 |---|---|
 | Research niche creators and reels | `ig_competitor_research`, `ig_hashtag_research`. Pair with Ootto's free MIT skills (`claude-content-skills`) for Reddit/X trend scouting and frame-by-frame reel teardown |
 | Brand profile | `brand_profile_get` / `_set` |
-| Make carousels | `render_carousel`, or publish PNGs from any other tool |
+| Make carousels | `render_carousel`, or publish images from any other tool (PNGs are converted to JPEG automatically) |
 | Make reels (hosted renderer) | Not included. Make the video in Descript, Canva, Mootion or your editor, then `ig_publish` it from a link or file |
 | Library, approval before posting | Drafts + Claude's approval prompts |
 | Post and schedule | `ig_publish`, `schedule_post`; Facebook too |

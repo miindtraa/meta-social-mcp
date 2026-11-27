@@ -69,6 +69,11 @@ const igOptions = {
   user_tags: z
     .array(z.object({ username: z.string(), x: z.number().min(0).max(1).optional(), y: z.number().min(0).max(1).optional() }))
     .optional(),
+  ai_generated: z.boolean().optional().describe("Apply Meta's 'AI info' label. Only settable at publish time"),
+  trial_reel: z
+    .enum(["MANUAL", "SS_PERFORMANCE"])
+    .optional()
+    .describe("Reels: post as a Trial Reel shown to non-followers first. MANUAL = you graduate it in the app; SS_PERFORMANCE = auto if it performs"),
   extra_params: z.record(z.string(), z.unknown()).optional().describe("Any other Graph API container parameter, passed through as-is"),
 };
 
@@ -89,6 +94,8 @@ function igSpec(a: any): PostSpec {
       collaborators: a.collaborators,
       locationId: a.location_id,
       userTags: a.user_tags,
+      aiGenerated: a.ai_generated,
+      trialReel: a.trial_reel,
       extra: a.extra_params,
     },
   };
@@ -310,7 +317,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Render carousel slides",
       description:
-        "Render carousel slides to PNG images (1080x1350 by default) from text or custom HTML, in the brand's colours and font. Returns file paths you can pass straight to ig_publish.",
+        "Render carousel slides to JPEG images (1080x1350 by default) from text or custom HTML, in the brand's colours and font. Returns file paths you can pass straight to ig_publish.",
       inputSchema: {
         slides: z
           .array(
@@ -344,7 +351,7 @@ export function registerTools(server: McpServer) {
         );
         const content: any[] = [{ type: "text", text: JSON.stringify(r, null, 1) }];
         const show = a.preview === "all" ? r.files : a.preview === "first" ? r.files.slice(0, 1) : [];
-        for (const f of show) content.push({ type: "image", data: fs.readFileSync(f).toString("base64"), mimeType: "image/png" });
+        for (const f of show) content.push({ type: "image", data: fs.readFileSync(f).toString("base64"), mimeType: "image/jpeg" });
         return { content };
       } catch (e) {
         return fail(e);

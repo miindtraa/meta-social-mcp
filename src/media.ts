@@ -98,14 +98,18 @@ export function hostLocally(bytes: Buffer, ext: string): string | null {
  * Instagram fetches images from a public URL. For local files or share links we either
  * serve them from this server (PUBLIC_BASE_URL) or upload them to the Facebook Page as an
  * unpublished photo and hand Instagram that CDN URL. No third-party hosting needed.
+ * Instagram only accepts JPEG. Non-JPEG images go through the Page upload, which converts them.
  */
+const NON_JPEG = new Set([".png", ".webp", ".gif", ".heic", ".avif", ".bmp"]);
+
 export async function publicImageUrl(source: string, acc: Account): Promise<string> {
   if (isUrl(source)) {
     const d = directUrl(source);
-    if (!d.needsRehost) return d.url;
+    if (!d.needsRehost && !NON_JPEG.has(extOf(d.url))) return d.url;
   }
   const file = await readBytes(source);
-  const hosted = hostLocally(file.bytes, extOf(file.filename) || ".jpg");
+  const isJpeg = file.bytes[0] === 0xff && file.bytes[1] === 0xd8;
+  const hosted = isJpeg ? hostLocally(file.bytes, ".jpg") : null;
   if (hosted) return hosted;
   const up = await graphUpload(
     `${acc.pageId}/photos`,

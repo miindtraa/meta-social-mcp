@@ -51,6 +51,8 @@ type Opt = {
   collaborators?: string[];
   locationId?: string;
   userTags?: { username: string; x?: number; y?: number }[];
+  aiGenerated?: boolean;
+  trialReel?: "MANUAL" | "SS_PERFORMANCE";
   extra?: Record<string, unknown>;
 };
 
@@ -90,6 +92,7 @@ function commonParams(spec: PostSpec, o: Opt, kind: "feed" | "reel" | "story") {
   if (spec.caption && kind !== "story") p.caption = spec.caption;
   if (o.collaborators?.length) p.collaborators = o.collaborators.map((c) => c.replace(/^@/, ""));
   if (o.locationId && kind !== "story") p.location_id = o.locationId;
+  if (o.aiGenerated && kind !== "story") p.is_ai_generated = true;
   if (o.userTags?.length) {
     p.user_tags = o.userTags.map((t) =>
       kind === "feed" ? { username: t.username.replace(/^@/, ""), x: t.x ?? 0.5, y: t.y ?? 0.5 } : { username: t.username.replace(/^@/, "") },
@@ -121,6 +124,7 @@ export async function igPublish(spec: PostSpec, ctx: { scheduleId?: string; draf
       cover_url: o.coverUrl ? await publicImageUrl(o.coverUrl, acc) : undefined,
       thumb_offset: o.thumbOffsetMs,
       audio_name: o.audioName,
+      trial_params: o.trialReel ? { graduation_strategy: o.trialReel } : undefined,
       ...o.extra,
     };
     containerId = await createVideoContainer(acc, p, spec.media[0].source);

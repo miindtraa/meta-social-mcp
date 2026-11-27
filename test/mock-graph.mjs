@@ -37,6 +37,11 @@ export function startMock(port = 0) {
   );
   app.get(`${V}/IG1/content_publishing_limit`, (_q, r) => r.json({ data: [{ quota_usage: 2, config: { quota_total: 100 } }] }));
 
+  // A public PNG somewhere on the web
+  app.get("/files/a.png", (_q, r) =>
+    r.type("image/png").send(Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex")),
+  );
+
   // Page photo upload (multipart) used to host local images
   app.post(`${V}/PAGE1/photos`, (_q, r) => r.json({ id: id("PH") }));
   app.get(new RegExp(`^${V}/PH\\d+$`), (_q, r) => r.json({ images: [{ width: 1080, source: "https://scontent.fbcdn.net/fake.jpg" }] }));

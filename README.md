@@ -120,6 +120,10 @@ See **[COMPARISON.md](COMPARISON.md)**, checked against every page of ootto.ai.
 - Comment rules only handle comments posted after the rule is created, and each comment only once.
 - Public auto-replies never need a link; put links in the DM, which is what Instagram expects.
 
+## Handover
+
+Start with **[HANDOFF.md](HANDOFF.md)**: current state, go-live steps and the rules for operating it.
+
 ## Develop and test
 
 ```bash

@@ -25,6 +25,7 @@ const transport = new StdioClientTransport({
     AUTOPILOT_ENABLED: "false",
     PUBLISH_WAIT_SEC: "20",
     TIMEZONE: "Asia/Kolkata",
+    ALLOW_PRIVATE_FETCH: "1",
   },
   stderr: "pipe",
 });
@@ -187,6 +188,48 @@ await test("render carousel to JPEG with Playwright", async () => {
   assert.ok(raw.content.some((c) => c.type === "image" && c.mimeType === "image/jpeg"));
   const head = fs.readFileSync(json.files[0]).subarray(0, 2);
   assert.ok(head[0] === 0xff && head[1] === 0xd8, "slides are real JPEGs");
+});
+
+await test("brand_from_website reads pages, colours, fonts, socials", async () => {
+  const { json } = await call("brand_from_website", { url: `${mock.base}/site` });
+  assert.equal(json.title, "Miindtraa | NQH");
+  assert.equal(json.colors[0], "#C2410C");
+  assert.ok(json.fonts.includes("Playfair Display"));
+  assert.equal(json.pages.length, 2);
+  assert.ok(json.social.some((x) => x.includes("instagram.com/miindtraa")));
+});
+
+await test("growth_audit returns findings and competitor comparison", async () => {
+  const { json } = await call("growth_audit", { competitors: ["@rival"], posts: 10 });
+  assert.ok(json.findings.length >= 2);
+  assert.ok(json.competitors["@rival"].topHooks.length);
+  assert.ok(json.cadence.postsPerWeekLast60Days >= 0);
+});
+
+await test("schedule_post with run_at 'best' books a sensible local time", async () => {
+  const { json } = await call("schedule_post", { run_at: "best", type: "image", media: ["https://x.com/b.jpg"], caption: "best" });
+  const ist = (d) => new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(d);
+  // both mock posts were published at this hour of day, so it is the best hour in the data
+  assert.equal(ist(new Date(json.runAt)), ist(new Date()));
+  assert.match(json.why, /Asia\/Kolkata/);
+  assert.ok(Date.parse(json.runAt) > Date.now());
+  const { json: second } = await call("schedule_post", { run_at: "best", type: "image", media: ["https://x.com/c.jpg"], caption: "best 2" });
+  assert.notEqual(second.runAt, json.runAt, "does not double-book a slot");
+});
+
+await test("render_reel makes a real MP4 with a cover preview", async () => {
+  const r = await client.callTool({ name: "render_reel", arguments: {
+    beats: [{ kind: "hook", text: "Your body **remembers**" }, { kind: "cta", text: "Want the **guide?**", keyword: "GUIDE", seconds: 1.5 }],
+    style: "dark", logos: [`${mock.base}/files/a.png`], wait_seconds: 110,
+  } });
+  const info = JSON.parse(r.content[0].text);
+  assert.equal(info.status, "done", info.error);
+  assert.ok(fs.statSync(info.file).size > 10000);
+  assert.ok(r.content.some((c) => c.type === "image"));
+  const st = await call("render_status", { render_id: info.renderId, wait_seconds: 0 });
+  assert.equal(st.json.status, "done");
+  const pub = await call("ig_publish", { type: "reel", media: [info.file], cover: info.cover, caption: "rendered" });
+  assert.equal(pub.json.status, "published");
 });
 
 console.log(`\n${passed} tests passed`);

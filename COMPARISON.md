@@ -1,0 +1,47 @@
+# Miindtraa Social vs Ootto
+
+Checked against every page in ootto.ai's sitemap on 28 November 2026 (product, pricing, connector, voice clone, done-for-you guide, refund policy, 89 blog posts) and Ootto's open-source repos.
+
+## What Ootto is
+A hosted reel studio plus an Instagram connector. You give it your website; it writes a brand profile, emails an audit, plans reels from what works in your niche, renders them (60+ animated styles, your footage, a cloned voice, AI avatars), and posts the ones you approve. The connector at `mcp.ootto.ai/mcp` exposes 8 tool groups: Research, Ideas, Your brand, Make a reel or carousel, Change a reel, Schedule or post, Your performance, Comments.
+
+Price: $10/week (16 reels, 1 brand) or $48/month (100 reels, credits for avatars) in your own Claude; $199 or $499/month done for you. Avatar clips cost extra credits (42 credits per 5 seconds). It posts to Instagram, YouTube and TikTok, **not Facebook**.
+
+## Side by side
+
+| Ootto | Miindtraa Social | Notes |
+|---|---|---|
+| Brand from your website | `brand_from_website` + `brand_profile_set` | Reads home, about, services, pricing, FAQ pages, colours, fonts and socials |
+| Emailed growth audit | `growth_audit` | Live, on your real numbers: bio and link gaps, cadence, CTA use, winners vs flops and their hooks, best format, day and hour, up to 5 competitors |
+| Research: creators and reels in your niche | `ig_competitor_research`, `ig_hashtag_research`, `ig_mentions` | Plus the Apify connector for keyword reel search (Ootto's own blog recommends it) |
+| Reads a reel's hook, script, structure | Hooks from captions; Descript connector transcribes a reel | Ootto uses its own pipeline |
+| Ideas from what works | Claude + `growth_audit` + the autopilot skill | Built on your own winners, not only the niche |
+| Make a reel | `render_reel` | Animated words, highlight chips, counters, lists, CTA pill, logos on frame 0, your colours and font, over footage or images, music and voiceover. Unlimited, no credits |
+| Make a carousel | `render_carousel` (or Canva connector) | JPEG, Instagram-ready |
+| Change a reel | Ask Claude; it re-renders | Earlier renders are kept |
+| 60+ reel styles | 3 styles (bold, dark, clean) + any background footage | Fewer styles; more can be added to `src/reel.ts` |
+| Edits your own footage, cut-outs, synced captions | Descript connector (Underlord) | You already have Descript |
+| Voice clone | Descript or ElevenLabs voice, passed to `render_reel` as `voiceover` | Ootto includes it in the price |
+| AI avatars / AI double | Your existing clone-founder workflow (HeyGen-style) as `background_video` | Ootto charges credits per clip |
+| Library and approval | Drafts + Claude asks before anything posts | |
+| Schedule or post (Instagram) | `ig_publish`, `schedule_post`, `draft_publish` | Image, carousel, reel, story, Trial Reels, AI label, collaborators, tags, first comment |
+| Books at your best time | `schedule_post` with `run_at: "best"` | From your own results, never double-books |
+| Facebook | `fb_publish`, cross-post with `also_facebook` | **Ootto does not post to Facebook** |
+| YouTube Shorts, TikTok | Not yet | Possible later; both need their own app approval |
+| Your performance | `ig_performance_report`, `post_insights`, `account_insights` | Views, reach, saves, shares, watch time, skip rate, demographics |
+| Comments: reply and DM | `comment_inbox`, `comment_reply`, `private_reply`, `dm_send`, moderation | Instagram and Facebook |
+| Comment keyword to DM | `autoreply_rule_create` and friends | Runs on the server every 3 minutes, both platforms, CSV of leads |
+| Works in Claude, ChatGPT, Cursor, Grok | Any assistant that accepts a custom MCP URL | |
+| Price | **$0** | Meta's API is free; the server is Oracle Always Free |
+
+## Where Ootto is still ahead, honestly
+1. **Polish and range of the renderer.** 60+ designed styles and real footage editing. Ours has three clean styles; pair it with Descript or Canva for footage-heavy reels.
+2. **Voice and avatar built in.** Ours uses the tools you already pay for (Descript, your clone workflow) and passes their output in.
+3. **YouTube and TikTok posting.**
+4. **DMs to the public work on day one** because Ootto's Meta app already passed review. Ours needs your own free App Review once.
+
+## Where Miindtraa Social is ahead
+- Facebook Page publishing, comments, Messenger and comment-to-DM.
+- Real audits on your numbers: winners vs flops, best day and hour, save and share rates, demographics.
+- No reel limits, no credits, no subscription, your data on your own server.
+- Your own voice and offer skills (amaey-voice, growth-engine) drive every word.

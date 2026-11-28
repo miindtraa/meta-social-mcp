@@ -10,6 +10,33 @@ import * as ig from "./instagram.js";
 import * as fb from "./facebook.js";
 import { publishSpec, runAutoReplies, runPending, runScheduler, tokenStatus } from "./automation.js";
 import { renderCarousel } from "./render.js";
+import { startReel, waitForJob, getJob, type RenderJob } from "./reel.js";
+import { brandFromWebsite, growthAudit, bestSlot } from "./growth.js";
+
+function reelResult(j: RenderJob | undefined) {
+  if (!j) return { content: [{ type: "text" as const, text: "No render with that id." }], isError: true };
+  const info = {
+    renderId: j.id,
+    status: j.status,
+    progressPct: j.progress,
+    seconds: j.seconds,
+    file: j.file,
+    cover: j.cover,
+    publicUrl: j.publicUrl,
+    error: j.error,
+    next:
+      j.status === "done"
+        ? "Show the user the cover. To post: ig_publish type 'reel' with media [file] and cover [cover], or draft_save / schedule_post."
+        : j.status === "failed"
+          ? undefined
+          : "Still rendering. Call render_status with this renderId in a minute.",
+  };
+  const content: any[] = [{ type: "text", text: JSON.stringify(info, null, 1) }];
+  if (j.status === "done" && j.cover && fs.existsSync(j.cover)) {
+    content.push({ type: "image", data: fs.readFileSync(j.cover).toString("base64"), mimeType: "image/jpeg" });
+  }
+  return { content, isError: j.status === "failed" ? true : undefined };
+}
 
 // ---------- helpers ----------
 
@@ -505,7 +532,9 @@ export function registerTools(server: McpServer) {
       description:
         "Schedule an Instagram or Facebook post for later, either from a saved draft (draft_id) or from a full post spec. The connector's scheduler publishes it at run_at (it must be running at that time). Confirm the content and time with the user first.",
       inputSchema: {
-        run_at: z.string().describe("ISO date-time with offset, e.g. 2026-12-01T19:00:00+05:30"),
+        run_at: z
+          .string()
+          .describe("ISO date-time with offset, e.g. 2026-12-01T19:00:00+05:30, or 'best' to book the next best day and hour from your own results"),
         draft_id: z.string().optional(),
         platform: platform.optional(),
         type: z.enum(["image", "carousel", "reel", "story", "text", "link", "photos", "video"]).optional(),
@@ -520,17 +549,13 @@ export function registerTools(server: McpServer) {
       annotations: WRITE,
     },
     run(async (a) => {
-      const at = Date.parse(a.run_at);
-      if (!Number.isFinite(at)) throw new Error("run_at is not a valid date-time.");
-      if (at < Date.now() - 60e3) throw new Error("run_at is in the past.");
       let spec: PostSpec;
       let draftId: string | undefined;
+      const draft = a.draft_id ? db().drafts.find((x) => x.id === a.draft_id) : undefined;
       if (a.draft_id) {
-        const draft = db().drafts.find((x) => x.id === a.draft_id);
         if (!draft) throw new Error("Draft not found.");
         spec = draft.spec;
         draftId = draft.id;
-        draft.status = "scheduled";
       } else {
         if (!a.type) throw new Error("Pass draft_id, or type + media/caption.");
         const pf = a.platform || "instagram";
@@ -538,12 +563,28 @@ export function registerTools(server: McpServer) {
         spec = { ...igSpec(a), platform: pf, link: a.link, account: pf === "instagram" ? acc.igId! : acc.pageId };
         if (pf === "instagram") ig.validateCaption(spec.caption);
       }
+      let at: number;
+      let why: string | undefined;
+      if (a.run_at.trim().toLowerCase() === "best") {
+        const tz = process.env.TIMEZONE || "UTC";
+        const igRef = spec.platform === "instagram" ? spec.account : undefined;
+        const slot = await bestSlot(igRef, spec.account, tz);
+        at = slot.at.getTime();
+        why = slot.reason;
+      } else {
+        at = Date.parse(a.run_at);
+        if (!Number.isFinite(at)) throw new Error("run_at is not a valid date-time (or use 'best').");
+        if (at < Date.now() - 60e3) throw new Error("run_at is in the past.");
+      }
+      if (draft) draft.status = "scheduled";
       const job = { id: newId("sched"), draftId, spec, runAt: new Date(at).toISOString(), status: "scheduled" as const, attempts: 0, createdAt: nowIso() };
       db().schedule.push(job);
       save();
       return {
         scheduled: job.id,
         runAt: job.runAt,
+        runAtLocal: new Date(at).toLocaleString("en-IN", { timeZone: process.env.TIMEZONE || "UTC", dateStyle: "medium", timeStyle: "short" }),
+        why,
         note:
           config.autopilot
             ? "Will publish automatically while this connector is running."
@@ -963,6 +1004,118 @@ export function registerTools(server: McpServer) {
       }
       return { count: rows.length, leads: rows };
     }),
+  );
+
+  // ===== Reels, onboarding, audit =====
+  const beat = z.object({
+    kind: z.enum(["hook", "point", "list", "stat", "cta", "quote"]).optional(),
+    text: z.string().optional().describe("Wrap key words in **double stars** to highlight them"),
+    seconds: z.number().min(0.8).max(15).optional(),
+    items: z.array(z.string()).max(6).optional().describe("list beats"),
+    number: z.number().optional().describe("stat beats: the counter climbs to this"),
+    prefix: z.string().optional(),
+    suffix: z.string().optional(),
+    image: z.string().optional().describe("Picture shown in this beat (link)"),
+    keyword: z.string().optional().describe("cta beats: the comment keyword shown in a big pill, e.g. GUIDE"),
+  });
+
+  server.registerTool(
+    "render_reel",
+    {
+      title: "Make a reel (video)",
+      description:
+        "Render a finished 9:16 MP4 reel (1080x1920, 30 fps) from beats: animated words that land one by one, highlight chips, counters, lists and a comment-keyword CTA, in the brand's colours, optionally over a background video or image, with music and a voiceover (the reel paces itself to the voiceover). " +
+        "Rules that made @jayantcreates.ai's winners: the hook beat promises a result for the viewer, 5-9 words, with something moving on frame 0 (pass 2 logos the viewer knows to show them joined on frame 0); one idea per beat; big words, readable on mute; 15-35 s total; end on one CTA beat with a keyword that matches an autoreply rule. " +
+        "Takes about 30-90 s; returns the file, a cover image and a preview. Nothing is posted.",
+      inputSchema: {
+        beats: z.array(beat).min(1).max(20),
+        style: z.enum(["bold", "dark", "clean"]).default("bold"),
+        background: z.string().optional().describe("Background colour; default from brand profile"),
+        text_color: z.string().optional(),
+        accent: z.string().optional().describe("Highlight colour; default = first brand colour"),
+        font: z.string().optional().describe("Google Font; default = first brand font"),
+        handle: z.string().optional(),
+        logos: z.array(z.string()).max(3).optional().describe("Logo links shown joined on frame 0 of the hook"),
+        background_image: z.string().optional(),
+        background_video: z.string().optional().describe("Footage link (Drive, Dropbox, Descript/Canva export); loops under the words"),
+        music: z.string().optional().describe("Audio link; plays quietly under a voiceover"),
+        voiceover: z.string().optional().describe("Audio link, e.g. a Descript or ElevenLabs export in your own cloned voice"),
+        music_volume: z.number().min(0).max(1).optional(),
+        wait_seconds: z.number().min(0).max(110).default(100),
+        account,
+      },
+      annotations: LOCAL,
+    },
+    async (a) => {
+      try {
+        let brand: BrandProfile = {};
+        let handle = a.handle;
+        try {
+          const acc = await resolveAccount(a.account);
+          brand = db().brands[acc.igId || acc.pageId] || {};
+          handle ??= acc.igUsername ? `@${acc.igUsername}` : undefined;
+        } catch {
+          /* rendering works without a connected account */
+        }
+        const job = startReel({
+          beats: a.beats,
+          style: a.style,
+          background: a.background,
+          text: a.text_color,
+          accent: a.accent || brand.colors?.[0],
+          font: a.font || brand.fonts?.[0],
+          handle,
+          logos: a.logos,
+          backgroundImage: a.background_image,
+          backgroundVideo: a.background_video,
+          music: a.music,
+          voiceover: a.voiceover,
+          musicVolume: a.music_volume,
+        });
+        return reelResult(await waitForJob(job.id, a.wait_seconds));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "render_status",
+    {
+      title: "Check a reel render",
+      description: "Status of a reel started with render_reel; waits up to wait_seconds for it to finish.",
+      inputSchema: { render_id: z.string(), wait_seconds: z.number().min(0).max(110).default(60) },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ render_id, wait_seconds }) => reelResult(await waitForJob(render_id, wait_seconds) ?? getJob(render_id)),
+  );
+
+  server.registerTool(
+    "brand_from_website",
+    {
+      title: "Learn the brand from a website",
+      description:
+        "Read a website (home page plus about, services, pricing, FAQ, testimonial pages) and return its text, colours, fonts and social links, so you can write the brand profile: what they sell, who for, voice, proof, claims to avoid. Show the user your summary, then save it with brand_profile_set.",
+      inputSchema: { url: z.string(), max_pages: z.number().int().min(1).max(8).default(5) },
+      annotations: RO,
+    },
+    run(({ url, max_pages }) => brandFromWebsite(url, max_pages)),
+  );
+
+  server.registerTool(
+    "growth_audit",
+    {
+      title: "Growth audit",
+      description:
+        "Full account audit: profile and bio gaps, posting cadence, CTA use, reels share, winners vs flops and what their hooks have in common, best format, days and hours, and how you compare to up to 5 competitor accounts. Use it to write: what works, what holds the account back, and the first 3 reels to make.",
+      inputSchema: {
+        competitors: z.array(z.string()).max(5).default([]),
+        posts: z.number().int().min(10).max(100).default(40),
+        account,
+      },
+      annotations: RO,
+    },
+    run(({ competitors, posts, account }) => growthAudit(account, competitors, posts, process.env.TIMEZONE || "UTC")),
   );
 
   server.registerTool(

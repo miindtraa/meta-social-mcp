@@ -6,18 +6,18 @@ It covers what paid Instagram connectors for Claude do (research, brand profile,
 
 ![sample slide](docs/sample-slide.png)
 
-## What it can do (39 tools)
+## What it can do (43 tools)
 
 | Job | Tools |
 |---|---|
 | **Accounts and health** | `meta_accounts`, `meta_token_status`, `meta_graph_request` (any other Graph API call) |
-| **Brand memory** | `brand_profile_get`, `brand_profile_set` (offer, audience, voice, colours, rules, CTA keywords) |
+| **Brand memory** | `brand_from_website` (learns the brand from your site), `brand_profile_get`, `brand_profile_set` |
 | **Research** | `ig_competitor_research` (any public Business/Creator account: top posts, hooks, posting rate, format mix, engagement), `ig_hashtag_research`, `ig_mentions` |
-| **Audit your own account** | `ig_performance_report` (winners, flops, best format, best days and hours), `post_insights`, `account_insights` (incl. audience demographics) |
-| **Create** | `render_carousel` (text or HTML to 1080x1350 JPEGs in your brand colours) |
+| **Audit your own account** | `growth_audit` (gaps, cadence, CTA use, winner vs flop hooks, competitors), `ig_performance_report` (winners, flops, best format, best days and hours), `post_insights`, `account_insights` (incl. audience demographics) |
+| **Create** | `render_reel` (animated 9:16 MP4 reels: words landing one by one, highlight chips, counters, lists, CTA pill, logos on frame 0, over footage or images, with music and voiceover), `render_status`, `render_carousel` (1080x1350 JPEG slides) |
 | **Content library** | `draft_save`, `draft_list`, `draft_delete`, `draft_publish` |
 | **Publish** | `ig_publish` (image, carousel, reel, story; optional cross-post to Facebook; first comment; collaborators; tags; alt text; AI info label; Trial Reels), `fb_publish` (text, link, photos, video, reel, story; native scheduling) |
-| **Schedule** | `schedule_post`, `schedule_list`, `schedule_cancel`, `publish_queue_run` |
+| **Schedule** | `schedule_post` (`run_at: "best"` books your best day and hour), `schedule_list`, `schedule_cancel`, `publish_queue_run` |
 | **Comments** | `comment_inbox` (unanswered comments across recent posts), `comments_list`, `comment_reply`, `comment_moderate`, `ig_toggle_comments` |
 | **DMs** | `dm_conversations`, `dm_messages`, `dm_send`, `private_reply` (DM a commenter) |
 | **Lead loop** | `autoreply_rule_create` / `_list` / `_update` / `_delete`, `autoreply_run_now` (with dry run), `leads_list` (CSV export) |
@@ -105,18 +105,11 @@ Claude will ask before anything goes public. Publishing, replying and DM tools a
 
 ## How it compares to Ootto
 
-| Ootto | This connector |
-|---|---|
-| Research niche creators and reels | `ig_competitor_research`, `ig_hashtag_research`. Pair with Ootto's free MIT skills (`claude-content-skills`) for Reddit/X trend scouting and frame-by-frame reel teardown |
-| Brand profile | `brand_profile_get` / `_set` |
-| Make carousels | `render_carousel`, or publish images from any other tool (PNGs are converted to JPEG automatically) |
-| Make reels (hosted renderer) | Not included. Make the video in Descript, Canva, Mootion or your editor, then `ig_publish` it from a link or file |
-| Library, approval before posting | Drafts + Claude's approval prompts |
-| Post and schedule | `ig_publish`, `schedule_post`; Facebook too |
-| Read performance, own winners, audit | `ig_performance_report`, `post_insights`, `account_insights` |
-| Comment replies and DM links by rules | Keyword rules, lead log, CSV export |
-| Facebook Pages | Included |
-| Price | $0. Meta's API is free |
+See **[COMPARISON.md](COMPARISON.md)**, checked against every page of ootto.ai.
+
+## The autopilot skill
+
+`skills/miindtraa-social-autopilot/SKILL.md` teaches Claude the whole loop: learn the brand, weekly audit, research, make, approve, book at the best time, turn comments into leads, compound the winners. Upload it in claude.ai under Settings > Capabilities > Skills (zip the folder first).
 
 ## Data and safety
 

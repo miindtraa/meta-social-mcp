@@ -37,9 +37,18 @@ export function startMock(port = 0, host = "127.0.0.1", publicBase = "") {
   );
   app.get(`${V}/IG1/content_publishing_limit`, (_q, r) => r.json({ data: [{ quota_usage: 2, config: { quota_total: 100 } }] }));
 
+  // A small business website for brand_from_website
+  app.get("/site", (_q, r) =>
+    r.type("html").send(`<html><head><title>Miindtraa | NQH</title><meta name="description" content="Neurochakra Quantum Healing for practitioners">
+      <meta name="theme-color" content="#C2410C"><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+      <style>.a{color:#1F3A5F}.b{color:#1F3A5F}</style></head><body><h1>Heal the pattern, not the symptom</h1>
+      <a href="/site/about">About</a><a href="https://instagram.com/miindtraa">IG</a></body></html>`),
+  );
+  app.get("/site/about", (_q, r) => r.type("html").send("<html><body><p>Founded by Dr. Amaey Parekh and Pankaj Nikam.</p></body></html>"));
+
   // A public PNG somewhere on the web
   app.get("/files/a.png", (_q, r) =>
-    r.type("image/png").send(Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex")),
+    r.type("image/png").send(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64")),
   );
 
   // Page photo upload (multipart) used to host local images

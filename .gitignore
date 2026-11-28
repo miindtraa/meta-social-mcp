@@ -5,3 +5,4 @@ data/
 *.log
 CONNECTOR_URL.txt
 *.zip
+dist-skill/

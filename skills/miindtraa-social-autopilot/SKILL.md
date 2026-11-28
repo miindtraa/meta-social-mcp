@@ -20,9 +20,14 @@ Before writing any words, load the voice and offer skills that exist in this acc
 1. `growth_audit` with 3 to 5 competitor or peer handles the user names (or ones you found earlier).
 2. Report in three short parts: what works (winner hooks, best format, best day and hour), what holds the account back (findings), and the first 3 posts to make.
 3. Research before ideas:
-   - `ig_competitor_research` for the peers: their top posts and hooks.
+   - Keep 5 to 15 peer accounts tracked with `competitor_track` (healers, coaches, therapists, wellness creators the user names, plus ones found in hook_bank results). The server checks them every 4 hours and measures how fast each post gains views.
+   - `competitor_report` for the leaderboard: who grows fastest per week, posts per week, views per follower, views in the first 24 h, their comment keywords, hashtags and breakout posts. Compare Miindtraa's row honestly.
+   - `hook_bank` for the hooks that beat their own account's median the most. Keep the structure, write Miindtraa's words.
+   - `analyze_post` on the 2 or 3 biggest breakouts: read the frames of the first 3 seconds, the spoken hook, pacing (cuts, words per second) and how the script is built. For carousels, read every slide. If the video is withheld, ask the user to screen-record it and use `analyze_video` with the Drive link.
+   - Competitors' stories are not available through Meta. When the user screen-records an interesting story sequence, run `analyze_video` on it.
+   - For paid ads competitors run, use the Meta Ads connector's Ad Library search, if it is on.
    - `ig_hashtag_research` for 1 or 2 niche tags, if the app has Public Content Access.
-   - If an Apify connector is on, use its Instagram scraper for reels above 100K views in the niche. If Descript is on, `transcribe_audio_video` a winning reel to read its script.
+   - Our own stories: `story_report` for reach, exits and how much of the audience each day's sequence kept.
 4. Plan the week: 3 to 5 reels, 2 carousels, 2 stories. Rotate angles: result or proof, how-to, contrarian, story. Each post names its door and CTA keyword.
 5. Show the plan as a short table and wait for approval or edits.
 

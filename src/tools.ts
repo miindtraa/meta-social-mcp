@@ -12,6 +12,7 @@ import { publishSpec, runAutoReplies, runPending, runScheduler, tokenStatus } fr
 import { renderCarousel } from "./render.js";
 import { startReel, waitForJob, getJob, type RenderJob } from "./reel.js";
 import { brandFromWebsite, growthAudit, bestSlot } from "./growth.js";
+import * as research from "./research.js";
 
 function reelResult(j: RenderJob | undefined) {
   if (!j) return { content: [{ type: "text" as const, text: "No render with that id." }], isError: true };
@@ -1116,6 +1117,183 @@ export function registerTools(server: McpServer) {
       annotations: RO,
     },
     run(({ competitors, posts, account }) => growthAudit(account, competitors, posts, process.env.TIMEZONE || "UTC")),
+  );
+
+  // ===== Deep competitor research =====
+  server.registerTool(
+    "competitor_track",
+    {
+      title: "Track competitors",
+      description:
+        "Add or remove public Instagram Business/Creator accounts to track. The server then checks them every few hours and builds its own history: follower growth, every new post, and how fast each post gains views and comments (Meta keeps other accounts' reach and saves private, so this is the honest way to see momentum). Your own account is tracked too, for like-for-like comparison. action 'list' shows what is tracked.",
+      inputSchema: {
+        action: z.enum(["add", "remove", "list"]),
+        usernames: z.array(z.string()).max(25).default([]),
+        notes: z.string().optional(),
+        account,
+      },
+      annotations: LOCAL,
+    },
+    run(async ({ action, usernames, notes, account }) => {
+      if (action === "list") return research.trackList();
+      if (action === "remove") return research.trackRemove(usernames);
+      return research.trackAdd(account, usernames, notes);
+    }),
+  );
+
+  server.registerTool(
+    "competitor_refresh",
+    {
+      title: "Check competitors now",
+      description: "Take a fresh snapshot of tracked accounts now instead of waiting for the next automatic check.",
+      inputSchema: { usernames: z.array(z.string()).optional() },
+      annotations: RO,
+    },
+    run(async ({ usernames }) => ({ checked: await research.runTracking(true, usernames), tracking: research.trackList() })),
+  );
+
+  server.registerTool(
+    "competitor_report",
+    {
+      title: "Competitor report",
+      description:
+        "Leaderboard and per-account breakdown for tracked accounts (and you): follower growth per week, posts per week, format mix, posting days and hours, median reel views, views in the first 24 h, views per follower, engagement rate, comment-keyword CTAs and hashtags they use, collabs, breakout posts (3x their median) and top posts with hooks.",
+      inputSchema: { usernames: z.array(z.string()).optional(), days: z.number().int().min(3).max(180).default(30) },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    run(async ({ usernames, days }) => research.competitorReport(usernames, days, process.env.TIMEZONE || "UTC")),
+  );
+
+  server.registerTool(
+    "hook_bank",
+    {
+      title: "Hook bank",
+      description:
+        "The hooks that outperformed most across all tracked accounts, ranked by how far each post beat that account's own median (so small accounts' winners count too). Use it to write new hooks: keep the structure, change the words to Miindtraa's.",
+      inputSchema: {
+        days: z.number().int().min(7).max(180).default(60),
+        limit: z.number().int().min(5).max(100).default(30),
+        format: z.enum(["reel", "carousel", "image"]).optional(),
+        include_self: z.boolean().default(false),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    run(async ({ days, limit, format, include_self }) => research.hookBank(days, limit, include_self, format)),
+  );
+
+  server.registerTool(
+    "competitor_posts",
+    {
+      title: "Browse an account's posts",
+      description:
+        "Read up to 100 of any public Business/Creator account's posts live: reels, carousels and images with caption, hook, views, likes, comments, engagement rate, comment-keyword CTA, and whether the video file is available for analyze_post. Sort by recent, views, engagement or comments.",
+      inputSchema: {
+        username: z.string(),
+        limit: z.number().int().min(1).max(100).default(30),
+        sort: z.enum(["recent", "views", "engagement", "comments"]).default("recent"),
+        format: z.enum(["reel", "carousel", "image"]).optional(),
+        account,
+      },
+      annotations: RO,
+    },
+    run(({ username, limit, sort, format, account }) => research.competitorPosts(account, username, { limit, sort, format })),
+  );
+
+  const analysisContent = (r: { result: unknown; frames: { t: number; file: string }[] }) => {
+    const content: any[] = [{ type: "text", text: JSON.stringify(r.result, null, 1) }];
+    for (const f of r.frames) {
+      content.push({ type: "text", text: `frame at ${f.t}s` });
+      content.push({ type: "image", data: fs.readFileSync(f.file).toString("base64"), mimeType: "image/jpeg" });
+    }
+    return { content };
+  };
+
+  server.registerTool(
+    "analyze_post",
+    {
+      title: "Study a competitor's post",
+      description:
+        "Take apart one post from a public account. Reels: the frames of the first 3 seconds and each main shot (you see them), cut pacing, a timestamped transcript (Hindi and English), spoken hook, words per second, plus its views, likes and comments. Carousels: every slide as an image. post = its link, index (0 = newest) or 'top'. If Instagram withholds the video (licensed music), screen-record it and use analyze_video.",
+      inputSchema: {
+        username: z.string(),
+        post: z.string().default("top"),
+        transcript: z.boolean().default(true),
+        frames: z.number().int().min(3).max(12).default(9),
+        account,
+      },
+      annotations: RO,
+    },
+    async (a) => {
+      try {
+        const { profile, m } = await research.resolvePost(a.account, a.username, a.post);
+        const context = {
+          account: `@${profile.username}`,
+          followers: profile.followers_count,
+          date: m.timestamp,
+          format: m.media_product_type === "REELS" ? "reel" : m.media_type,
+          views: m.view_count,
+          likes: m.like_count,
+          comments: m.comments_count,
+          caption: m.caption,
+          permalink: m.permalink,
+        };
+        if (m.media_type === "CAROUSEL_ALBUM" || m.media_type === "IMAGE") {
+          const urls: string[] = m.media_type === "IMAGE" ? [m.media_url] : (m.children?.data || []).map((c: any) => c.media_url);
+          const content: any[] = [{ type: "text", text: JSON.stringify({ ...context, slides: urls.length, howToRead: "Slides are attached in order. Read the hook slide, the structure, and the last slide's ask." }, null, 1) }];
+          for (const [i, u] of urls.filter(Boolean).slice(0, 10).entries()) {
+            try {
+              const r = await fetch(u);
+              content.push({ type: "text", text: `slide ${i + 1}` });
+              content.push({ type: "image", data: Buffer.from(await r.arrayBuffer()).toString("base64"), mimeType: r.headers.get("content-type") || "image/jpeg" });
+            } catch {
+              /* skip a slide that will not load */
+            }
+          }
+          return { content };
+        }
+        if (!m.media_url) {
+          return {
+            content: [{ type: "text" as const, text: JSON.stringify({ ...context, videoAvailable: false, next: "Instagram does not share this reel's video file (usually licensed music). Screen-record it on your phone, put it in Google Drive (Anyone with the link), and call analyze_video with that link." }, null, 1) }],
+          };
+        }
+        return analysisContent(await research.analyzeVideo(m.media_url, { transcript: a.transcript, frames: a.frames, context }));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "analyze_video",
+    {
+      title: "Study any video",
+      description:
+        "Take apart any reel or story video from a link (Google Drive, Dropbox, a direct file) or a file the connector made: hook frames, shot cuts and pacing, timestamped transcript (Hindi and English), words per second. Use it for screen recordings of competitors' stories or reels whose file Instagram withholds, and for your own drafts before posting.",
+      inputSchema: { source: z.string(), transcript: z.boolean().default(true), frames: z.number().int().min(3).max(12).default(9) },
+      annotations: RO,
+    },
+    async ({ source, transcript, frames }) => {
+      try {
+        return analysisContent(await research.analyzeVideo(source, { transcript, frames }));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "story_report",
+    {
+      title: "Your stories' results",
+      description:
+        "Results of your own Instagram stories: reach, views, replies, shares, profile visits, follows, and tap-forward, tap-back and exit rates per story, plus how much of the audience each day's sequence kept from first to last story. Instagram deletes story insights after 24 h; the server saves them every hour, so data starts from when the server was set up.",
+      inputSchema: { days: z.number().int().min(1).max(365).default(14), capture_now: z.boolean().default(true) },
+      annotations: RO,
+    },
+    run(async ({ days, capture_now }) => {
+      if (capture_now) await research.captureStories(true).catch(() => undefined);
+      return research.storyReport(days, process.env.TIMEZONE || "UTC");
+    }),
   );
 
   server.registerTool(

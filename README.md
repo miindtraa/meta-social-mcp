@@ -6,13 +6,14 @@ It covers what paid Instagram connectors for Claude do (research, brand profile,
 
 ![sample slide](docs/sample-slide.png)
 
-## What it can do (43 tools)
+## What it can do (51 tools)
 
 | Job | Tools |
 |---|---|
 | **Accounts and health** | `meta_accounts`, `meta_token_status`, `meta_graph_request` (any other Graph API call) |
 | **Brand memory** | `brand_from_website` (learns the brand from your site), `brand_profile_get`, `brand_profile_set` |
-| **Research** | `ig_competitor_research` (any public Business/Creator account: top posts, hooks, posting rate, format mix, engagement), `ig_hashtag_research`, `ig_mentions` |
+| **Research** | `competitor_track` (the server checks public accounts every 4 hours and builds their history), `competitor_report` (leaderboard: growth per week, posts per week, views per follower, views in the first 24 h, CTA keywords, hashtags, breakouts), `hook_bank` (hooks that beat their account's median most), `competitor_posts` (browse any public account's reels and carousels), `analyze_post` (frames of the first 3 seconds, cuts, transcript in Hindi or English, or every carousel slide), `analyze_video` (any video link, e.g. a screen-recorded story), `ig_competitor_research`, `ig_hashtag_research`, `ig_mentions` |
+| **Your stories** | `story_report` (reach, replies, tap-forward, tap-back and exit rates, how much of each day's audience the sequence kept; saved hourly before Instagram deletes them) |
 | **Audit your own account** | `growth_audit` (gaps, cadence, CTA use, winner vs flop hooks, competitors), `ig_performance_report` (winners, flops, best format, best days and hours), `post_insights`, `account_insights` (incl. audience demographics) |
 | **Create** | `render_reel` (animated 9:16 MP4 reels: words landing one by one, highlight chips, counters, lists, CTA pill, logos on frame 0, over footage or images, with music and voiceover), `render_status`, `render_carousel` (1080x1350 JPEG slides) |
 | **Content library** | `draft_save`, `draft_list`, `draft_delete`, `draft_publish` |

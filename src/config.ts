@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Project root (one level above dist/ or src/), so paths work no matter where Claude launches us from.
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // Minimal .env loader so the server runs without extra dependencies.
 function loadDotEnv(file: string) {

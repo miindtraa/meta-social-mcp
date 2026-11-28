@@ -13,8 +13,9 @@ Price: $10/week (16 reels, 1 brand) or $48/month (100 reels, credits for avatars
 |---|---|---|
 | Brand from your website | `brand_from_website` + `brand_profile_set` | Reads home, about, services, pricing, FAQ pages, colours, fonts and socials |
 | Emailed growth audit | `growth_audit` | Live, on your real numbers: bio and link gaps, cadence, CTA use, winners vs flops and their hooks, best format, day and hour, up to 5 competitors |
-| Research: creators and reels in your niche | `ig_competitor_research`, `ig_hashtag_research`, `ig_mentions` | Plus the Apify connector for keyword reel search (Ootto's own blog recommends it) |
-| Reads a reel's hook, script, structure | Hooks from captions; Descript connector transcribes a reel | Ootto uses its own pipeline |
+| Research: creators and reels in your niche | `competitor_track`, `competitor_report`, `hook_bank`, `competitor_posts`, `ig_hashtag_research` | Tracks peers every 4 hours: follower growth per week, views in the first 24 h, breakouts, their comment keywords and hashtags. Ootto shows a snapshot; this keeps history |
+| Reads a reel's hook, script, structure | `analyze_post`, `analyze_video` | Frames of the first 3 seconds, cut pacing, words per second, timestamped transcript (Hindi and English, free local model), every carousel slide |
+| (not offered) | `story_report` | Your own stories' exits, taps and sequence retention, saved before Instagram deletes them after 24 h |
 | Ideas from what works | Claude + `growth_audit` + the autopilot skill | Built on your own winners, not only the niche |
 | Make a reel | `render_reel` | Animated words, highlight chips, counters, lists, CTA pill, logos on frame 0, your colours and font, over footage or images, music and voiceover. Unlimited, no credits |
 | Make a carousel | `render_carousel` (or Canva connector) | JPEG, Instagram-ready |

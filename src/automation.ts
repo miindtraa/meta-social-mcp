@@ -3,6 +3,7 @@ import { graphAll, graphGet, graphPost } from "./graph.js";
 import { igAccount, resolveAccount } from "./accounts.js";
 import { finishPublish, igPublish, waitForContainer, IG_COMMENT_FIELDS } from "./instagram.js";
 import { fbPublish, FB_COMMENT_FIELDS } from "./facebook.js";
+import { runTracking, captureStories } from "./research.js";
 import { db, save, newId, nowIso, logActivity, type AutoReplyRule, type Lead, type PostSpec } from "./store.js";
 
 export async function publishSpec(spec: PostSpec, ctx: { scheduleId?: string; draftId?: string } = {}) {
@@ -269,6 +270,10 @@ export function startAutopilot(log: (msg: string) => void) {
       const s = await runScheduler();
       const p = await runPending();
       if (s.length || p.length) log(`scheduler: ${JSON.stringify([...s, ...p])}`);
+      // Competitor snapshots (every few hours) and our own story insights (hourly, before they vanish).
+      const tracked = await runTracking().catch((e) => log(`tracking error: ${e.message}`));
+      if (tracked) log(`competitors: checked ${tracked} account(s)`);
+      await captureStories().catch(() => undefined);
       if (Date.now() - lastAuto >= config.autopilotIntervalMin * 60e3 && db().rules.some((r) => r.enabled)) {
         lastAuto = Date.now();
         const r = await runAutoReplies();

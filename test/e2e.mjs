@@ -7,6 +7,22 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { startMock } from "./mock-graph.mjs";
 
+// A test reel: three coloured shots (two cuts) with spoken audio when espeak-ng is available.
+import { execFileSync } from "node:child_process";
+const filesDir = fs.mkdtempSync(path.join(os.tmpdir(), "msm-files-"));
+process.env.MOCK_FILES_DIR = filesDir;
+const wav = path.join(filesDir, "voice.wav");
+let hasSpeech = false;
+try {
+  execFileSync("espeak-ng", ["-s", "150", "-w", wav, "Your body remembers what your mind forgot. Comment guide for the free scan."]);
+  hasSpeech = true;
+} catch {
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=300:d=6", wav]);
+}
+execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=540x960:d=2", "-f", "lavfi", "-i", "color=c=blue:s=540x960:d=2", "-f", "lavfi", "-i", "color=c=green:s=540x960:d=2",
+  "-i", wav, "-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]", "-map", "[v]", "-map", "3:a", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", path.join(filesDir, "reel.mp4")]);
+const canTranscribe = hasSpeech && !!process.env.WHISPER_MODEL_DIR;
+
 const mock = await startMock();
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "msm-"));
 const png = path.join(tmp, "post.png");
@@ -230,6 +246,76 @@ await test("render_reel makes a real MP4 with a cover preview", async () => {
   assert.equal(st.json.status, "done");
   const pub = await call("ig_publish", { type: "reel", media: [info.file], cover: info.cover, caption: "rendered" });
   assert.equal(pub.json.status, "published");
+});
+
+await test("competitor_track adds a peer and tracks you too", async () => {
+  const { json } = await call("competitor_track", { action: "add", usernames: ["@peer"] });
+  assert.deepEqual(json.tracking.sort(), ["miindtraa", "peer"]);
+  const { json: list } = await call("competitor_track", { action: "list" });
+  assert.equal(list.find((x) => x.username === "@peer").followers, 20000);
+  const bad = await client.callTool({ name: "competitor_posts", arguments: { username: "ghost" } });
+  assert.ok(bad.isError && /public Business or Creator/.test(bad.content[0].text));
+});
+
+await test("competitor_report: leaderboard, views in first 24h, CTA keywords, hashtags", async () => {
+  const { json } = await call("competitor_report", { days: 30 });
+  assert.equal(json.leaderboard.length, 2);
+  const peer = json.accounts.find((a) => a.account === "@peer");
+  assert.equal(peer.medianReelViews24h, 50000);
+  assert.deepEqual(peer.ctaKeywords[0], ["GUIDE", 1]);
+  assert.equal(peer.topHashtags[0][0], "#healing");
+  assert.ok(json.leaderboard.some((r) => r.account.includes("(you)")));
+});
+
+await test("hook_bank ranks other accounts' outperforming hooks", async () => {
+  const { json } = await call("hook_bank", {});
+  assert.ok(json.length >= 1);
+  assert.ok(json.every((h) => h.account !== "@miindtraa"));
+  assert.equal(json[0].hook, "Your body remembers what your mind forgot");
+});
+
+await test("competitor_posts browses and sorts an account's posts", async () => {
+  const { json } = await call("competitor_posts", { username: "peer", sort: "views", limit: 10 });
+  assert.equal(json.posts[0].views, 50000);
+  assert.equal(json.posts[0].videoAvailable, true);
+  assert.equal(json.posts[0].cta, "GUIDE");
+});
+
+await test("analyze_post on a reel: hook frames, cuts, transcript", async () => {
+  const r = await client.callTool({ name: "analyze_post", arguments: { username: "peer", post: "top", transcript: canTranscribe } });
+  assert.ok(!r.isError, r.content[0].text);
+  const info = JSON.parse(r.content[0].text);
+  assert.equal(info.context.views, 50000);
+  assert.equal(info.metrics.cuts, 2);
+  assert.ok(r.content.filter((c) => c.type === "image").length >= 5);
+  if (canTranscribe) assert.match(info.transcript.map((x) => x.text).join(" ").toLowerCase(), /remembers/);
+  else console.log("    (transcript check skipped: set WHISPER_MODEL_DIR to run it)");
+});
+
+await test("analyze_post on a carousel returns every slide", async () => {
+  const r = await client.callTool({ name: "analyze_post", arguments: { username: "peer", post: "1" } });
+  assert.equal(r.content.filter((c) => c.type === "image").length, 2);
+});
+
+await test("analyze_post explains when Instagram withholds the video", async () => {
+  const { json } = await call("analyze_post", { username: "peer", post: "2" });
+  assert.equal(json.videoAvailable, false);
+  assert.match(json.next, /analyze_video/);
+});
+
+await test("analyze_video works on any video link (e.g. a story screen recording)", async () => {
+  const r = await client.callTool({ name: "analyze_video", arguments: { source: `${mock.base}/files/reel.mp4`, transcript: false, frames: 5 } });
+  const info = JSON.parse(r.content[0].text);
+  assert.ok(info.metrics.durationSec >= 4 && info.metrics.durationSec <= 6);
+  assert.equal(info.metrics.vertical, true);
+});
+
+await test("story_report captures story insights with tap and exit rates", async () => {
+  const { json } = await call("story_report", { days: 7 });
+  assert.equal(json.storiesCaptured, 1);
+  assert.equal(json.stories[0].exitPct, 10);
+  assert.equal(json.stories[0].tapForwardPct, 30);
+  assert.equal(json.sequences[0].keptPct, 100);
 });
 
 console.log(`\n${passed} tests passed`);

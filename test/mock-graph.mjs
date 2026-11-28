@@ -133,6 +133,15 @@ export function startMock(port = 0, host = "127.0.0.1", publicBase = "") {
   app.post(new RegExp(`^${V}/cm\\d+/replies$`), (_q, r) => r.json({ id: id("RP") }));
   app.post(`${V}/PAGE1/messages`, (q, r) => r.json({ recipient_id: "IGSID1", message_id: id("MSG"), echo: q.body }));
 
+  // Our live stories and their navigation breakdown
+  app.get(`${V}/IG1/stories`, (_q, r) => r.json({ data: [{ id: "S1", media_type: "IMAGE", timestamp: new Date(Date.now() - 2 * 3600e3).toISOString(), permalink: "https://instagram.com/stories/S1" }] }));
+  app.get(`${V}/S1/insights`, (q, r) => {
+    if (q.query.breakdown) return r.json({ data: [{ name: "navigation", total_value: { value: 100, breakdowns: [{ results: [
+      { dimension_values: ["tap_forward"], value: 60 }, { dimension_values: ["tap_back"], value: 5 }, { dimension_values: ["tap_exit"], value: 20 }, { dimension_values: ["swipe_forward"], value: 15 }] }] } }] });
+    const metrics = String(q.query.metric).split(",");
+    r.json({ data: metrics.map((m) => ({ name: m, values: [{ value: m === "views" ? 200 : m === "reach" ? 150 : 3 }] })) });
+  });
+
   // Insights: reject one metric to test the per-metric fallback
   app.get(/\/insights$/, (q, r) => {
     const metrics = String(q.query.metric).split(",");
@@ -140,28 +149,50 @@ export function startMock(port = 0, host = "127.0.0.1", publicBase = "") {
     r.json({ data: metrics.map((m, i) => ({ name: m, period: "lifetime", values: [{ value: 100 * (i + 1) }] })) });
   });
 
-  // Business discovery: first call with view_count fails, to test the retry
+  // Business discovery. "rival" rejects view_count (tests the retry); others behave like current Meta.
+  const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
   app.get(`${V}/IG1`, (q, r) => {
     const f = String(q.query.fields || "");
     if (f.includes("business_discovery")) {
-      if (f.includes("view_count")) return r.status(400).json({ error: { message: "Tried accessing nonexisting field (view_count)", code: 100 } });
-      return r.json({
-        business_discovery: {
-          username: "rival",
-          name: "Rival",
-          followers_count: 10000,
-          media_count: 300,
-          media: {
-            data: [
+      const who = (f.match(/business_discovery\.username\(([^)]+)\)/) || [])[1];
+      if (who === "ghost") return r.status(400).json({ error: { message: "Invalid user id", code: 110 } });
+      if (who === "rival") {
+        if (f.includes("view_count")) return r.status(400).json({ error: { message: "Tried accessing nonexisting field (view_count)", code: 100 } });
+        return r.json({
+          business_discovery: {
+            username: "rival", name: "Rival", followers_count: 10000, media_count: 300,
+            media: { data: [
               { id: "x1", caption: "Hook one\nmore", media_product_type: "REELS", media_type: "VIDEO", like_count: 900, comments_count: 100, timestamp: "2026-11-20T10:00:00Z", permalink: "p1" },
               { id: "x2", caption: "Hook two", media_product_type: "FEED", media_type: "CAROUSEL_ALBUM", like_count: 90, comments_count: 10, timestamp: "2026-11-13T10:00:00Z", permalink: "p2" },
               { id: "x3", caption: "Hook three", media_product_type: "REELS", media_type: "VIDEO", like_count: 200, comments_count: 20, timestamp: "2026-11-06T10:00:00Z", permalink: "p3" },
-            ],
+            ] },
           },
+        });
+      }
+      return r.json({
+        business_discovery: {
+          username: who, name: who, biography: "Healing coach", followers_count: who === "miindtraa" ? 5000 : 20000, follows_count: 100, media_count: 120,
+          media: { data: [
+            { id: `${who}-r1`, caption: "Your body remembers what your mind forgot\nComment GUIDE for the scan #healing #nervoussystem", media_product_type: "REELS", media_type: "VIDEO",
+              like_count: 900, comments_count: 300, view_count: 50000, timestamp: ago(23), permalink: `https://www.instagram.com/reel/${who}R1/`, media_url: `${base}/files/reel.mp4` },
+            { id: `${who}-c1`, caption: "3 signs your body is stuck #healing", media_product_type: "FEED", media_type: "CAROUSEL_ALBUM", like_count: 90, comments_count: 10,
+              timestamp: ago(60), permalink: `https://www.instagram.com/p/${who}C1/`, children: { data: [{ media_type: "IMAGE", media_url: `${base}/files/a.png` }, { media_type: "IMAGE", media_url: `${base}/files/a.png` }] } },
+            { id: `${who}-r2`, caption: "Old hook that did ok", media_product_type: "REELS", media_type: "VIDEO", like_count: 200, comments_count: 20, view_count: 5000,
+              timestamp: ago(120), permalink: `https://www.instagram.com/reel/${who}R2/` },
+            { id: `${who}-r3`, caption: "Another reel", media_product_type: "REELS", media_type: "VIDEO", like_count: 150, comments_count: 15, view_count: 4000,
+              timestamp: ago(200), permalink: `https://www.instagram.com/reel/${who}R3/` },
+          ] },
         },
       });
     }
     r.json({ id: "IG1", username: "miindtraa", followers_count: 5000 });
+  });
+
+  // Test media files (e.g. a reel with speech) from MOCK_FILES_DIR
+  app.get("/files/:name", (q, r, next) => {
+    const dir = process.env.MOCK_FILES_DIR;
+    if (!dir || q.params.name === "a.png") return next();
+    r.sendFile(q.params.name, { root: dir }, (e) => e && next());
   });
 
   app.use((q, r) => r.status(404).json({ error: { message: `mock: no route ${q.method} ${q.path}`, code: 100 } }));

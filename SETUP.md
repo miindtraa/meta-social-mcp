@@ -92,3 +92,9 @@ For the review you'll need: a privacy policy URL (a page on miindtraa.com is fin
 - Normal DM replies: within 24 hours of their last message (7 days with `human_agent` when you are typing it yourself).
 - Hashtag lookups: 30 unique hashtags per 7 days.
 - Instagram posts cannot be deleted through the API. Delete them in the app.
+
+## What competitor research can and cannot see
+
+Meta's Business Discovery API (normally works on Standard Access for your own account, no App Review) reads **public Business and Creator accounts**: profile, followers, and every post's caption, likes, comments, views and timestamp, plus the video or image file unless the reel uses licensed music.
+
+It cannot see, for anyone (Ootto included): other accounts' reach, saves, shares or watch time, their stories, or personal and private accounts. The connector measures momentum instead, by checking tracked accounts every 4 hours. For a competitor's story, screen-record it on your phone and run `analyze_video` on the Drive link.

@@ -89,6 +89,8 @@ MCP_PATH_SECRET=$SECRET
 DOMAIN=$DOMAIN
 PUBLIC_BASE_URL=https://$DOMAIN
 PUBLISH_WAIT_SEC=60
+WHISPER_MODEL=$( [[ $(awk '/MemTotal/{print $2}' /proc/meminfo) -lt 3000000 ]] && echo base || echo small )
+COMPETITOR_INTERVAL_HOURS=4
 AUTOPILOT_ENABLED=true
 AUTOPILOT_INTERVAL_MIN=3
 EOF
@@ -118,6 +120,9 @@ if [[ $ok != 1 ]]; then
   warn "in the subnet's Security List (see RUN-IT.md, step 2.8), then run:  cd $APP_DIR && sudo docker compose restart"
   exit 1
 fi
+
+# Download the speech model in the background so the first reel analysis is quick.
+$SUDO docker compose exec -d app sh -c 'HF_HUB_DISABLE_XET=1 python3 -c "from faster_whisper import WhisperModel; WhisperModel(\"${WHISPER_MODEL:-small}\", device=\"cpu\", compute_type=\"int8\", download_root=\"/data/models\")" >/data/models-download.log 2>&1' || true
 
 say "Checking your Meta connection"
 RESP=$(curl "${CURL_OPTS[@]}" -X POST "https://$DOMAIN/mcp/$MCP_PATH_SECRET" \

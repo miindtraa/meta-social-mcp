@@ -268,6 +268,7 @@ function accountStats(t: Tracked, days: number, tz: string) {
     collabsPct: pct(posts.filter((m) => m.mentions.length).length, posts.length),
     breakouts: rows.filter((r: any) => (r.vsTheirMedian || 0) >= 3).sort((a, b) => b.score - a.score),
     top: [...rows].sort((a, b) => b.score - a.score).slice(0, 8),
+    all: rows,
     lastChecked: t.lastRun,
     error: t.error,
   };
@@ -296,7 +297,7 @@ export function competitorReport(usernames: string[] | undefined, days: number, 
     timezone: tz,
     note: "Views, likes and comments are public counts. Reach, saves and watch time of other accounts are private to them; views24h is measured by this connector from its own checks.",
     leaderboard: board,
-    accounts: stats,
+    accounts: stats.map(({ all, ...rest }) => rest),
     notTracked: missing.length ? missing.map((m) => `@${m}`) : undefined,
   };
 }
@@ -312,6 +313,144 @@ export function hookBank(days: number, limit: number, includeSelf: boolean, form
     .filter((r) => !format || r.format === format)
     .sort((a: any, b: any) => (b.vsTheirMedian || 0) - (a.vsTheirMedian || 0));
   return all.slice(0, limit).map((r: any) => ({ hook: r.hook, account: r.account, format: r.format, vsTheirMedian: r.vsTheirMedian, views: r.views, comments: r.comments, cta: r.cta, permalink: r.permalink, date: r.date.slice(0, 10) }));
+}
+
+// ---------- Viral radar: what is breaking out across every tracked account right now ----------
+
+function hookShape(h: string) {
+  const t = (h || "").trim();
+  return {
+    words: t.split(/\s+/).filter(Boolean).length,
+    number: /^\s*\d|\b\d+\b/.test(t),
+    question: /\?/.test(t),
+    firstPerson: /^(i|i'm|i've|my|me)\b/i.test(t) || /^["“']?i\b/i.test(t),
+    you: /\byou(r)?\b/i.test(t),
+    quote: /^["“']/.test(t),
+    ctaFirst: /^(comment|save|dm|follow|share|tag)\b/i.test(t),
+  };
+}
+
+export function viralRadar(opts: { days: number; minMultiple: number; limit: number; includeSelf: boolean; tz: string }) {
+  const now = Date.now();
+  const since = now - opts.days * 864e5;
+  const hits: any[] = [];
+  for (const t of Object.values(tdb())) {
+    if (t.self && !opts.includeSelf) continue;
+    // Baseline over at least 30 days so one good week does not lower the bar.
+    const st: any = accountStats(t, Math.max(30, opts.days), opts.tz);
+    const med24 = st.medianReelViews24h as number | null;
+    for (const r of st.all as any[]) {
+      const born = Date.parse(r.date);
+      if (born < since) continue;
+      const ageH = Math.round((now - born) / 3600e3);
+      const velocity = med24 && r.views24h ? round(r.views24h / med24, 2) : null;
+      const rising = ageH <= 72 && ((velocity ?? 0) >= 2 || ((r.vsTheirMedian ?? 0) >= 2 && ageH <= 48));
+      const smallAccountOutlier = (r.viewsPerFollowerPct ?? 0) >= 100;
+      if ((r.vsTheirMedian ?? 0) < opts.minMultiple && !rising && !smallAccountOutlier) continue;
+      const signals = [
+        (r.vsTheirMedian ?? 0) >= opts.minMultiple ? `${r.vsTheirMedian}x their usual` : null,
+        rising ? (velocity ? `rising fast: ${velocity}x their usual first-24h views` : "rising fast in its first 2 days") : null,
+        smallAccountOutlier ? `views ${r.viewsPerFollowerPct}% of their followers (reached far beyond their audience)` : null,
+      ].filter(Boolean);
+      hits.push({ ...r, followers: st.followers, ageHours: ageH, velocityVs24hMedian: velocity, signals, shape: hookShape(r.hook) });
+    }
+  }
+  hits.sort((a, b) => (b.vsTheirMedian ?? 0) - (a.vsTheirMedian ?? 0) || Date.parse(b.date) - Date.parse(a.date));
+  const top = hits.slice(0, opts.limit);
+  const n = top.length || 1;
+  const share = (k: keyof ReturnType<typeof hookShape>) => Math.round((top.filter((h) => h.shape[k]).length / n) * 100);
+  const ctas = new Map<string, number>();
+  for (const h of top) if (h.cta) ctas.set(h.cta, (ctas.get(h.cta) || 0) + 1);
+  const formats = new Map<string, number>();
+  for (const h of top) formats.set(h.format, (formats.get(h.format) || 0) + 1);
+  return {
+    windowDays: opts.days,
+    accountsScanned: Object.values(tdb()).filter((t) => opts.includeSelf || !t.self).length,
+    hits: top.map(({ shape, score, ...h }) => h),
+    patterns: top.length
+      ? {
+          formatMix: Object.fromEntries(formats),
+          avgHookWords: Math.round(top.reduce((s, h) => s + h.shape.words, 0) / n),
+          hooksFirstPersonPct: share("firstPerson"),
+          hooksSayYouPct: share("you"),
+          hooksWithNumberPct: share("number"),
+          hooksAsQuestionPct: share("question"),
+          hooksOpeningWithQuotePct: share("quote"),
+          hooksOpeningWithCtaPct: share("ctaFirst"),
+          commentKeywords: [...ctas.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
+        }
+      : null,
+    next:
+      "For the top reels, run analyze_post (username + permalink) to see the first 3 seconds, pacing and script. Turn each into a Miindtraa version: same structure, our topic and words. Never copy their words or footage.",
+    note: "Built from this server's own checks every few hours. Other accounts' reach, saves and watch time are private to them.",
+  };
+}
+
+// ---------- Niche discovery: find new accounts worth tracking ----------
+
+export async function nicheDiscover(account: string | undefined, opts: { seeds: string[]; max: number; autoTrackTop: number; days: number }) {
+  const d = tdb();
+  const tracked = new Set(Object.keys(d));
+  const since = Date.now() - opts.days * 864e5;
+  const freq = new Map<string, { n: number; from: Set<string> }>();
+  for (const t of Object.values(d)) {
+    for (const m of Object.values(t.media)) {
+      if (Date.parse(m.timestamp) < since) continue;
+      for (const raw of m.mentions) {
+        const u = raw.replace(/^@/, "").replace(/\.+$/, "").toLowerCase();
+        if (!u || tracked.has(u) || u.length < 3) continue;
+        const f = freq.get(u) || { n: 0, from: new Set<string>() };
+        f.n++;
+        f.from.add(`@${t.username}`);
+        freq.set(u, f);
+      }
+    }
+  }
+  for (const s of opts.seeds) {
+    const u = s.replace(/^@/, "").trim().toLowerCase();
+    if (u && !tracked.has(u)) freq.set(u, { n: (freq.get(u)?.n || 0) + 100, from: new Set(["you"]) });
+  }
+  const candidates = [...freq.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, opts.max);
+  const found: any[] = [];
+  const skipped: any[] = [];
+  for (const [u, f] of candidates) {
+    try {
+      const { profile, media } = await discover(account, u, 24);
+      const followers = profile.followers_count || 0;
+      const reels = media.filter((m: any) => fmt(m) === "reel");
+      const scores = media.map((m: any) => m.view_count ?? (m.like_count || 0) + (m.comments_count || 0));
+      const med = median(scores) || 0;
+      const outliers = media.filter((m: any, i: number) => med && scores[i] >= med * 3);
+      const days = media.length > 1 ? (Date.parse(media[0].timestamp) - Date.parse(media[media.length - 1].timestamp)) / 864e5 : 0;
+      found.push({
+        account: `@${profile.username}`,
+        name: profile.name,
+        bio: (profile.biography || "").slice(0, 160),
+        followers,
+        mentionedBy: [...f.from],
+        postsPerWeek: days > 0 ? round((media.length / days) * 7) : null,
+        reelSharePct: pct(reels.length, media.length),
+        medianReelViews: round(median(reels.map((m: any) => m.view_count).filter((v: any) => v != null)), 0),
+        medianViewsPerFollowerPct: round(median(reels.map((m: any) => (m.view_count != null && followers ? (m.view_count / followers) * 100 : null)).filter((v: any): v is number => v != null)), 1),
+        outlierPosts: outliers.length,
+        bestHook: hookOf([...media].sort((a: any, b: any) => (b.view_count ?? b.like_count ?? 0) - (a.view_count ?? a.like_count ?? 0))[0]?.caption || ""),
+      });
+    } catch (e: any) {
+      skipped.push({ account: `@${u}`, reason: /Business or Creator/.test(e.message) ? "personal, private or not found" : e.message.slice(0, 120) });
+    }
+  }
+  // Rank by how far their reels travel beyond their own followers, then by outliers.
+  found.sort((a, b) => (b.medianViewsPerFollowerPct ?? 0) - (a.medianViewsPerFollowerPct ?? 0) || b.outlierPosts - a.outlierPosts);
+  let tracking: any;
+  if (opts.autoTrackTop > 0 && found.length) {
+    tracking = await trackAdd(account, found.slice(0, opts.autoTrackTop).map((f) => f.account), "Added by niche_discover");
+  }
+  return {
+    candidates: found,
+    skipped,
+    addedToTracking: tracking?.added,
+    how: "Candidates come from accounts your tracked peers mention or collaborate with, plus any seeds you pass. Ranked by median reel views as a share of their followers (reach beyond their audience).",
+  };
 }
 
 // ---------- Browse any public account's posts live ----------

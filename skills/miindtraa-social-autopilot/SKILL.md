@@ -16,6 +16,14 @@ Before writing any words, load the voice and offer skills that exist in this acc
 2. Summarise: what is sold, who it is for, voice, proof points, claims to avoid (health claims, guarantees), comment keywords already in use, links per door.
 3. Show the summary, then `brand_profile_set`. Read it back with `brand_profile_get` at the start of every later session.
 
+### 1b. Daily: the viral loop (10 minutes)
+1. `viral_radar` (default 14 days, 3x): breakouts across every tracked account, reels rising fast in their first 48-72 h, and small accounts that reached far beyond their followers, plus the hook patterns they share.
+2. `analyze_post` on the top 2 or 3 reels: first 3 seconds, spoken hook, pacing, script structure.
+3. Write a Miindtraa version of each: same structure, our topic and Amaey's words. Never copy their words or footage.
+4. `hook_score` 3 to 5 hook options per idea; keep the best (aim for 8+). Fix whatever it flags: CTA-first openings, "If you..." openings, near-repeats of recent posts, missing comment keyword, medical or outcome claims.
+5. `draft_save`, then show the user the drafts with their scores.
+Once a week also run `niche_discover` (auto_track_top 2 or 3) so the radar keeps finding new accounts, and `comment_mining` for the audience's own questions, pain points and objections.
+
 ### 2. Weekly: audit, then plan
 1. `growth_audit` with 3 to 5 competitor or peer handles the user names (or ones you found earlier).
 2. Report in three short parts: what works (winner hooks, best format, best day and hour), what holds the account back (findings), and the first 3 posts to make.
@@ -35,6 +43,7 @@ Before writing any words, load the voice and offer skills that exist in this acc
 - **Reels.** `render_reel` with 4 to 7 beats, 15 to 35 seconds. Show the cover it returns and the script. For a talking-head or AI-voice version, make the voiceover or video in Descript (or the user's VideoStudio) and pass its link as `voiceover` or `background_video`.
 - **Carousels.** `render_carousel` (or Canva if the user prefers its templates), 6 to 10 slides, last slide is the save or comment ask.
 - **Stories.** Single image from `render_carousel` with size `story`, or a photo from Drive.
+- Run `hook_score` on the hook and caption before saving; rewrite anything under 6.
 - Save every finished piece with `draft_save` (title, caption, media, first comment).
 
 ### 4. Approve and book

@@ -14,6 +14,9 @@ Price: $10/week (16 reels, 1 brand) or $48/month (100 reels, credits for avatars
 | Brand from your website | `brand_from_website` + `brand_profile_set` | Reads home, about, services, pricing, FAQ pages, colours, fonts and socials |
 | Emailed growth audit | `growth_audit` | Live, on your real numbers: bio and link gaps, cadence, CTA use, winners vs flops and their hooks, best format, day and hour, up to 5 competitors |
 | Research: creators and reels in your niche | `competitor_track`, `competitor_report`, `hook_bank`, `competitor_posts`, `ig_hashtag_research` | Tracks peers every 4 hours: follower growth per week, views in the first 24 h, breakouts, their comment keywords and hashtags. Ootto shows a snapshot; this keeps history |
+| (niche research) | `viral_radar`, `niche_discover` | Breakouts across every tracked account (3x+ their usual, rising fast in the first 48-72 h, or reaching far beyond their followers) with shared hook patterns; finds new accounts from peers' mentions and collabs |
+| Reels "scored" before export | `hook_score` | 1-10 against your own winners and flops and the niche: CTA-first, 'If you...' openings, near-repeats, copying a competitor, missing CTA keyword, medical-claim wording |
+| (not offered) | `comment_mining` | Your comments sorted into questions, buying intent, pain points, objections, praise, in the audience's own words |
 | Reads a reel's hook, script, structure | `analyze_post`, `analyze_video` | Frames of the first 3 seconds, cut pacing, words per second, timestamped transcript (Hindi and English, free local model), every carousel slide |
 | (not offered) | `story_report` | Your own stories' exits, taps and sequence retention, saved before Instagram deletes them after 24 h |
 | Ideas from what works | Claude + `growth_audit` + the autopilot skill | Built on your own winners, not only the niche |

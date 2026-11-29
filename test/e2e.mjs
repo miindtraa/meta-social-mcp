@@ -286,6 +286,37 @@ await test("hook_bank ranks other accounts' outperforming hooks", async () => {
   assert.equal(json[0].hook, "Your body remembers what your mind forgot");
 });
 
+await test("viral_radar finds the breakout and summarises its pattern", async () => {
+  const { json } = await call("viral_radar", { days: 14, min_multiple: 3 });
+  assert.equal(json.hits[0].account, "@peer");
+  assert.equal(json.hits[0].hook, "Your body remembers what your mind forgot");
+  assert.ok(json.hits[0].signals.length >= 1);
+  assert.deepEqual(json.patterns.commentKeywords[0], ["GUIDE", 1]);
+  assert.ok(json.hits.every((h) => h.account !== "@miindtraa"), "own account excluded by default");
+});
+
+await test("niche_discover checks seeds live, skips personal accounts, can auto-track", async () => {
+  const { json } = await call("niche_discover", { seeds: ["@newpeer", "ghost"], auto_track_top: 1 });
+  assert.ok(json.candidates.some((c) => c.account === "@newpeer"));
+  assert.ok(json.skipped.some((c) => c.account === "@ghost"));
+  assert.ok(json.addedToTracking.some((a) => a.u === "newpeer" && a.ok));
+  await call("competitor_track", { action: "remove", usernames: ["newpeer"] });
+});
+
+await test("hook_score marks CTA-first and medical claims down, relatable hooks up", async () => {
+  const { json: bad } = await call("hook_score", { hook: "Comment GUIDE to cure your anxiety forever", caption: "Comment GUIDE" });
+  const { json: good } = await call("hook_score", { hook: "\"i think i'm not disciplined enough\"", caption: "Here is why.\nComment NQH for the free guide" });
+  assert.ok(good.score > bad.score, `${good.score} > ${bad.score}`);
+  assert.ok(bad.reasons.some((r) => /CTA/.test(r.why)));
+  assert.ok(bad.reasons.some((r) => /Compliance/.test(r.why)));
+});
+
+await test("comment_mining buckets audience comments and skips our own", async () => {
+  const { json } = await call("comment_mining", { posts: 5 });
+  assert.equal(json.commentsRead, 2, "own reply excluded");
+  assert.ok(json.praise.some((c) => c.text === "love this"));
+});
+
 await test("competitor_posts browses and sorts an account's posts", async () => {
   const { json } = await call("competitor_posts", { username: "peer", sort: "views", limit: 10 });
   assert.equal(json.posts[0].views, 50000);

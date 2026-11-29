@@ -86,6 +86,17 @@ export async function brandFromWebsite(url: string, maxPages: number) {
 
 // ---------- Growth audit (Ootto's emailed audit, but live and with your real numbers) ----------
 
+// Keep one row per hook (the best-performing posting), so reposts do not count twice.
+function uniqueByHook(rows: any[]) {
+  const seen = new Map<string, any>();
+  for (const r of rows) {
+    const k = (r.hook || r.id).toLowerCase().replace(/\s+/g, " ").trim().slice(0, 80);
+    const prev = seen.get(k);
+    if (!prev || r.views > prev.views) seen.set(k, r);
+  }
+  return [...seen.values()].sort((a, b) => b.views - a.views);
+}
+
 const CTA_RE = /\b(comment|dm me|link in bio|save this|share this|follow for|book|register|join)\b/i;
 
 export async function growthAudit(account: string | undefined, competitors: string[], posts: number, timezone: string) {
@@ -120,6 +131,15 @@ export async function growthAudit(account: string | undefined, competitors: stri
   }
 
   const findings: string[] = [];
+  const reps = report.repeatedPosts || [];
+  if (reps.length) {
+    const spread = reps.filter((r: any) => r.views.length > 1).map((r: any) => {
+      const v = r.views.map((x: any) => x.views);
+      return Math.max(...v) / Math.max(1, Math.min(...v));
+    });
+    const maxSpread = spread.length ? Math.round(Math.max(...spread)) : 0;
+    findings.push(`${reps.length} videos were posted more than once; the same video's views varied up to ${maxSpread}x between postings. Hooks are judged once (best posting) in this audit.`);
+  }
   const bio = profile.biography || "";
   if (!profile.website) findings.push("No link on the profile: viewers who want more have nowhere to go.");
   if (!CTA_RE.test(bio) && !/👇|⬇|link/i.test(bio)) findings.push("The bio has no call to action. Say what to do next (comment a word, tap the link, book).");
@@ -130,7 +150,9 @@ export async function growthAudit(account: string | undefined, competitors: stri
   if (reelShare < 50) findings.push(`Reels are ${reelShare}% of your posts. Reels are where new people find you.`);
   const fmts = Object.entries(report.byFormat || {}).sort((a: any, b: any) => b[1].medianViews - a[1].medianViews);
   if (fmts.length > 1) findings.push(`Best format by median views: ${fmts[0][0]} (${(fmts[0][1] as any).medianViews}) vs ${fmts[fmts.length - 1][0]} (${(fmts[fmts.length - 1][1] as any).medianViews}).`);
-  if (report.bestDays?.[0] && report.bestHours?.[0]) findings.push(`Your posts do best on ${report.bestDays[0].slot} around ${report.bestHours[0].slot}:00 (${timezone}). schedule_post with run_at "best" uses this.`);
+  const solidDay = (report.bestDays || []).find((d: any) => d.posts >= 3);
+  const solidHour = (report.bestHours || []).find((h: any) => h.posts >= 3);
+  if (solidDay && solidHour) findings.push(`Your posts do best on ${solidDay.slot} around ${solidHour.slot}:00 (${timezone}), counting only slots with 3+ posts. schedule_post with run_at "best" uses this.`);
   if (report.medianSaveRatePct < 1) findings.push(`Median save rate is ${report.medianSaveRatePct}%. Lists, steps and checklists get saved; make more of them.`);
 
   return {
@@ -143,10 +165,16 @@ export async function growthAudit(account: string | undefined, competitors: stri
       medianSaveRatePct: report.medianSaveRatePct,
       medianShareRatePct: report.medianShareRatePct,
       byFormat: report.byFormat,
-      bestDays: report.bestDays?.slice(0, 3),
-      bestHours: report.bestHours?.slice(0, 3),
+      bestDays: (report.bestDays || []).filter((d: any) => d.posts >= 3).slice(0, 3),
+      bestHours: (report.bestHours || []).filter((h: any) => h.posts >= 3).slice(0, 3),
     },
-    hooks: { winners: hookStats(report.winners), flops: hookStats(report.flops), winnerHooks: report.winners.slice(0, 8).map((w: any) => ({ hook: w.hook, views: w.views, format: w.format })), flopHooks: report.flops.slice(0, 5).map((w: any) => ({ hook: w.hook, views: w.views })) },
+    hooks: {
+      winners: hookStats(uniqueByHook(report.winners)),
+      flops: hookStats(uniqueByHook(report.flops)),
+      winnerHooks: uniqueByHook(report.winners).slice(0, 8).map((w: any) => ({ hook: w.hook, views: w.views, format: w.format, permalink: w.permalink })),
+      flopHooks: uniqueByHook(report.flops).slice(0, 5).map((w: any) => ({ hook: w.hook, views: w.views, permalink: w.permalink })),
+      repeatedPosts: report.repeatedPosts,
+    },
     competitors: comp,
     findings,
     next: "Turn this into: what works, what holds the account back, and the first 3 reels to make (use render_reel).",
@@ -179,8 +207,13 @@ export async function bestSlot(account: string | undefined, accountKey: string, 
     let hours: number[] = [];
     try {
       const r: any = await igPerformanceReport(account, 40, tz);
-      days = (r.bestDays || []).filter((d: any) => d.posts >= 2).slice(0, 3).map((d: any) => d.slot);
-      hours = (r.bestHours || []).filter((h: any) => h.posts >= 2).slice(0, 2).map((h: any) => Number(h.slot) % 24);
+      // Prefer slots backed by 3+ posts; with little data fall back to 2+.
+      const solid = (rows: any[], n: number) => {
+        const three = rows.filter((x: any) => x.posts >= 3);
+        return (three.length ? three : rows.filter((x: any) => x.posts >= 2)).slice(0, n);
+      };
+      days = solid(r.bestDays || [], 3).map((d: any) => d.slot);
+      hours = solid(r.bestHours || [], 2).map((h: any) => Number(h.slot) % 24);
     } catch {
       /* fall back to sensible defaults */
     }

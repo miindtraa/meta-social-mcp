@@ -401,6 +401,22 @@ export async function igPerformanceReport(account: string | undefined, count: nu
     bestDays: summarize(byDay),
     bestHours: summarize(byHour).slice(0, 6),
     timezone,
+    // The same video is often posted more than once. Group repeats so one idea is judged once.
+    repeatedPosts: Object.values(
+      rows.reduce((g: Record<string, any[]>, r: any) => {
+        const k = (r.hook || "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 80);
+        if (k) (g[k] ||= []).push(r);
+        return g;
+      }, {}),
+    )
+      .filter((g: any[]) => g.length > 1)
+      .map((g: any[]) => ({
+        hook: g[0].hook,
+        times: g.length,
+        views: g.map((r) => ({ date: r.date, views: r.views, permalink: r.permalink })),
+        bestViews: Math.max(...g.map((r) => r.views)),
+      }))
+      .sort((a, b) => b.bestViews - a.bestViews),
     winners: rows.filter((r: any) => r.label === "winner").sort((a, b) => b.views - a.views),
     flops: rows.filter((r: any) => r.label === "flop").sort((a, b) => a.views - b.views),
     allPosts: rows,
@@ -563,17 +579,45 @@ export async function privateReply(account: string | undefined, commentId: strin
   );
 }
 
+// Meta answers "Please reduce the amount of data you're asking for" (code 1) when a busy inbox
+// is requested with nested messages. Ask for small pages first and fall back step by step.
+function isTooMuchData(e: unknown) {
+  const g = e as GraphError;
+  return g instanceof GraphError && (g.code === 1 || /reduce the amount of data/i.test(g.message));
+}
+
 export async function conversations(account: string | undefined, platform: "instagram" | "messenger", limit: number) {
   const acc = await resolveAccount(account, platform === "instagram");
-  const list = await graphAll(
-    `${acc.pageId}/conversations`,
-    {
-      platform,
-      fields: "id,updated_time,participants,unread_count,messages.limit(3){id,message,from,created_time}",
-      limit: 25,
+  const attempts = [
+    { fields: "id,updated_time,participants,unread_count,messages.limit(1){id,message,from,created_time}", limit: Math.min(limit, 10) },
+    { fields: "id,updated_time,participants,messages.limit(1){id,message,from,created_time}", limit: 5 },
+    { fields: "id,updated_time,participants", limit: 5 },
+  ];
+  let list: any[] = [];
+  let lastErr: unknown;
+  for (const a of attempts) {
+    try {
+      list = await graphAll(`${acc.pageId}/conversations`, { platform, fields: a.fields, limit: a.limit }, limit, acc.pageToken);
+      lastErr = undefined;
+      break;
+    } catch (e) {
+      lastErr = e;
+      if (!isTooMuchData(e)) throw e;
+    }
+  }
+  if (lastErr) throw lastErr;
+  // Last fallback had no messages: fetch the latest message per conversation separately.
+  await mapLimit(
+    list.filter((c: any) => !c.messages),
+    3,
+    async (c: any) => {
+      try {
+        const r = await graphGet(c.id, { fields: "messages.limit(1){id,message,from,created_time}" }, acc.pageToken);
+        c.messages = r.messages;
+      } catch {
+        /* leave without a preview */
+      }
     },
-    limit,
-    acc.pageToken,
   );
   const selfIds = new Set([acc.pageId, acc.igId].filter(Boolean));
   return list.map((c: any) => {
@@ -586,21 +630,28 @@ export async function conversations(account: string | undefined, platform: "inst
       updated: c.updated_time,
       unread: c.unread_count,
       lastMessage: last?.message,
-      lastFrom: lastFromThem ? "them" : "you",
+      lastFrom: last ? (lastFromThem ? "them" : "you") : undefined,
       replyWindowOpen: lastFromThem ? Date.now() - Date.parse(last.created_time) < 24 * 3600e3 : undefined,
-      recent: c.messages?.data,
     };
   });
 }
 
 export async function conversationMessages(account: string | undefined, conversationId: string, limit: number) {
   const acc = await resolveAccount(account);
-  const r = await graphGet(
-    conversationId,
-    { fields: `messages.limit(${Math.min(limit, 100)}){id,message,from,to,created_time,attachments}` },
-    acc.pageToken,
-  );
-  return r.messages?.data || [];
+  const want = Math.min(limit, 100);
+  for (const n of [want, Math.min(want, 25), Math.min(want, 10)]) {
+    try {
+      const r = await graphGet(
+        conversationId,
+        { fields: `messages.limit(${n}){id,message,from,to,created_time,attachments}` },
+        acc.pageToken,
+      );
+      return r.messages?.data || [];
+    } catch (e) {
+      if (!isTooMuchData(e) || n <= 10) throw e;
+    }
+  }
+  return [];
 }
 
 export async function sendDm(

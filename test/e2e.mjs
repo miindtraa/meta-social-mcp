@@ -56,6 +56,11 @@ async function call(name, args = {}) {
   return { json: JSON.parse(text), raw: r };
 }
 async function test(label, fn) {
+  // SKIP_RENDER=1 skips tests that need Playwright/Chromium (for machines without a browser).
+  if (process.env.SKIP_RENDER && /render|analyze_post|analyze_video|story_report/i.test(label)) {
+    console.log(`skip ${label}`);
+    return;
+  }
   await fn();
   passed++;
   console.log(`ok  ${label}`);
@@ -192,6 +197,13 @@ await test("draft -> schedule -> queue publishes it", async () => {
   assert.equal(list.find((x) => x.id === s.scheduled).status, "published");
   const { json: dd } = await call("draft_list", { draft_id: d.id });
   assert.equal(dd.status, "published");
+});
+
+await test("dm_conversations survives Meta's 'reduce the amount of data' error", async () => {
+  const { json } = await call("dm_conversations", { limit: 20 });
+  assert.equal(json[0].with.username, "seeker_a");
+  assert.equal(json[0].lastFrom, "them");
+  assert.equal(json[0].replyWindowOpen, true);
 });
 
 await test("render carousel to JPEG with Playwright", async () => {

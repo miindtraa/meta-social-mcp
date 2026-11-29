@@ -102,9 +102,9 @@ say "Building and starting (first time takes 5-10 minutes)"
 $SUDO docker compose up -d --build
 
 if [[ -z "${SKIP_SYSTEM:-}" && -d .git ]]; then
-  # Nightly self-update from GitHub (08:47 India time), so the server never needs a login.
+  # Hourly self-update from GitHub (rebuilds only when there are new commits), so the server never needs a login.
   OWNER=$(stat -c %U "$APP_DIR")
-  echo "17 3 * * * $OWNER $APP_DIR/deploy/update.sh >> /var/log/meta-social-update.log 2>&1" | $SUDO tee /etc/cron.d/meta-social-update >/dev/null
+  echo "17 * * * * $OWNER $APP_DIR/deploy/update.sh >> /var/log/meta-social-update.log 2>&1" | $SUDO tee /etc/cron.d/meta-social-update >/dev/null
   $SUDO touch /var/log/meta-social-update.log && $SUDO chown "$OWNER" /var/log/meta-social-update.log
 fi
 

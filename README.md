@@ -87,7 +87,7 @@ claude mcp add meta-social -e ENV_FILE=/full/path/meta-social-mcp/.env -e DATA_D
 
 ### Option C (recommended): claude.ai and the phone app, running 24/7 with no laptop
 
-Follow **[RUN-IT.md](RUN-IT.md)**. You paste one script into Oracle Cloud's free server form, wait 15 minutes, and add the connector URL in claude.ai. HTTPS, the scheduler, comment rules and nightly self-updates are all set up for you. Cost: $0.
+Follow **[RUN-IT.md](RUN-IT.md)**. You paste one script into Oracle Cloud's free server form, wait 15 minutes, and add the connector URL in claude.ai. HTTPS, the scheduler, comment rules and hourly self-updates are all set up for you. Cost: $0.
 
 ## Using it
 

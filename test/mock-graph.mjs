@@ -131,6 +131,22 @@ export function startMock(port = 0, host = "127.0.0.1", publicBase = "") {
     }),
   );
   app.post(new RegExp(`^${V}/cm\\d+/replies$`), (_q, r) => r.json({ id: id("RP") }));
+  // A busy inbox: Meta refuses nested messages on pages bigger than 5, like the real API does.
+  app.get(`${V}/PAGE1/conversations`, (q, r) => {
+    if (/unread_count/.test(String(q.query.fields)) || Number(q.query.limit) > 5)
+      return r.status(500).json({ error: { message: "Please reduce the amount of data you're asking for, then retry your request", code: 1 } });
+    const withMsgs = /messages/.test(String(q.query.fields));
+    r.json({
+      data: [
+        {
+          id: "CONV1",
+          updated_time: new Date().toISOString(),
+          participants: { data: [{ id: "IG1", username: "miindtraa" }, { id: "IGSID9", username: "seeker_a" }] },
+          ...(withMsgs ? { messages: { data: [{ id: "m1", message: "Hi, what is NQH?", from: { id: "IGSID9" }, created_time: new Date().toISOString() }] } } : {}),
+        },
+      ],
+    });
+  });
   app.post(`${V}/PAGE1/messages`, (q, r) => r.json({ recipient_id: "IGSID1", message_id: id("MSG"), echo: q.body }));
 
   // Our live stories and their navigation breakdown

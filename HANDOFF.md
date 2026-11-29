@@ -79,7 +79,7 @@ Comment-to-DM and DMs to people outside the app only work after App Review grant
 - **Comments and DMs:** `comment_inbox`, `comments_list`, `comment_reply`, `comment_moderate`, `ig_toggle_comments`, `private_reply`, `dm_conversations`, `dm_messages`, `dm_send`
 - **Lead loop:** `autoreply_rule_create`, `autoreply_rule_list`, `autoreply_rule_update`, `autoreply_rule_delete`, `autoreply_run_now`, `leads_list`
 
-Runs on its own on the server: scheduled posts (every minute), comment-to-DM rules (every 3 minutes), competitor snapshots (every 4 hours), own story insights (hourly), self-update from GitHub (nightly 08:47 IST).
+Runs on its own on the server: scheduled posts (every minute), comment-to-DM rules (every 3 minutes), competitor snapshots (every 4 hours), own story insights (hourly), self-update from GitHub (hourly, at :47 IST).
 
 ## 6. Rules for Claude when operating it
 - Never publish, reply or DM without the user's clear yes on the exact content. Instagram posts cannot be deleted through the API.
@@ -111,4 +111,4 @@ Server access for repairs: Oracle console > Cloud Shell, upload the private key 
 - Node 20+, TypeScript. `npm install`, `npm run build`, `npm test` (29 end-to-end tests over real MCP against `test/mock-graph.mjs`). Set `WHISPER_MODEL_DIR` to a folder with the faster-whisper model to include the transcription check.
 - Map: `src/tools.ts` (all tool definitions), `instagram.ts` / `facebook.ts` (Graph API), `reel.ts` (Playwright + ffmpeg renderer), `research.ts` (Business Discovery, tracking, video analysis, stories), `growth.ts` (website reader, audit, best time), `automation.ts` (scheduler, lead loop, background jobs), `store.ts` (JSON state), `index.ts` (stdio and HTTP transports).
 - Data on the server: `/opt/meta-social-mcp/data` (`store.json`, `competitors.json`, `stories.json`, renders, models).
-- Deploy: push to `main`; the server pulls and rebuilds nightly, or run `sudo bash /opt/meta-social-mcp/deploy/update.sh --force`.
+- Deploy: push to `main`; the server pulls and rebuilds within the hour, or run `sudo bash /opt/meta-social-mcp/deploy/update.sh --force`.

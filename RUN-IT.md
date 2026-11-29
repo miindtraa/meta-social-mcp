@@ -112,7 +112,7 @@ Claude always shows you what it's about to post or send and waits for your yes.
 
 **Keep Oracle from reclaiming the server.** Oracle may reclaim Always Free servers that sit mostly idle for 7 days. To prevent that, upgrade the account to **Pay As You Go** (Billing > Upgrade). You still pay nothing as long as you only use Always Free resources, so keep just this one server.
 
-**Updates are automatic.** Every night at 08:47 India time the server pulls the latest code from `github.com/miindtraa/meta-social-mcp` and restarts if something changed. Improvements you make with Claude Code on that repo reach the server the next morning.
+**Updates are automatic.** Every hour (at :47 India time) the server checks `github.com/miindtraa/meta-social-mcp` and rebuilds only if something changed. Improvements you make with Claude Code on that repo reach the server within the hour.
 
 **Your data** (brand profile, drafts, schedule, rules, leads) is in `/opt/meta-social-mcp/data/store.json` on the server.
 

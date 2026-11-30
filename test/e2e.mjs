@@ -206,6 +206,26 @@ await test("dm_conversations survives Meta's 'reduce the amount of data' error",
   assert.equal(json[0].replyWindowOpen, true);
 });
 
+await test("dm_conversations explains the Standard Access inbox limit", async () => {
+  await fetch(`${mock.base}/__mock/ig-inbox-standard?on=1`, { method: "POST" });
+  try {
+    const r = await client.callTool({ name: "dm_conversations", arguments: { limit: 20 } });
+    const text = r.content.find((c) => c.type === "text")?.text || "";
+    assert.equal(r.isError, true);
+    assert.match(text, /Advanced Access/);
+    assert.match(text, /SuperProfile/);
+  } finally {
+    await fetch(`${mock.base}/__mock/ig-inbox-standard?on=0`, { method: "POST" });
+  }
+});
+
+await test("tool output never carries an access token", async () => {
+  const r = await client.callTool({ name: "meta_graph_request", arguments: { path: "TOKENPAGE" } });
+  const text = r.content.find((c) => c.type === "text")?.text || "";
+  assert.match(text, /access_token=REDACTED/);
+  assert.doesNotMatch(text, /access_token=(?!REDACTED)/);
+});
+
 await test("render carousel to JPEG with Playwright", async () => {
   const { json, raw } = await call("render_carousel", {
     slides: [{ kicker: "NQH", title: "3 signs your body is **holding stress**", body: "Swipe to see them" }, { title: "Sign 1", body: "Shallow breath" }],

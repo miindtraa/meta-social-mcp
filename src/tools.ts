@@ -42,17 +42,24 @@ function reelResult(j: RenderJob | undefined) {
 
 // ---------- helpers ----------
 
-const ok = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data, null, 1) }] });
+// Never let an access token reach the chat: Graph paging URLs embed the token.
+export function scrubTokens(text: string) {
+  return text
+    .replace(/access_token=[^&"\s]+/g, "access_token=REDACTED")
+    .replace(/\bEA[A-Za-z0-9]{40,}\b/g, "REDACTED_TOKEN");
+}
+
+const ok = (data: unknown) => ({ content: [{ type: "text" as const, text: scrubTokens(JSON.stringify(data, null, 1)) }] });
 
 function fail(e: unknown) {
   if (e instanceof GraphError) {
     const hint = explainGraphError(e);
     return {
       isError: true,
-      content: [{ type: "text" as const, text: `Meta API error: ${e.message}${hint ? `\nHint: ${hint}` : ""}\n(code ${e.code ?? "?"}${e.subcode ? `/${e.subcode}` : ""})` }],
+      content: [{ type: "text" as const, text: scrubTokens(`Meta API error: ${e.message}${hint ? `\nHint: ${hint}` : ""}\n(code ${e.code ?? "?"}${e.subcode ? `/${e.subcode}` : ""})`) }],
     };
   }
-  return { isError: true, content: [{ type: "text" as const, text: (e as Error)?.message || String(e) }] };
+  return { isError: true, content: [{ type: "text" as const, text: scrubTokens((e as Error)?.message || String(e)) }] };
 }
 
 function run<A>(fn: (a: A) => Promise<unknown>) {

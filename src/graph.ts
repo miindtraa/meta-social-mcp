@@ -26,6 +26,8 @@ export function explainGraphError(e: GraphError): string {
   if (e.subcode === 2534022) return "The 24-hour messaging window has closed (or 7 days for comment private replies).";
   if (c === 551 || e.subcode === 1545041) return "This person cannot receive messages from this account right now.";
   if (e.subcode === 2207042) return "Instagram publishing limit reached for the last 24 hours.";
+  if (e.subcode === 2534084)
+    return "Instagram only lists DM threads with people who have a role on the app until instagram_manage_messages has Advanced Access (App Review). SuperProfile Auto-DM keeps handling automated DMs meanwhile.";
   return "";
 }
 

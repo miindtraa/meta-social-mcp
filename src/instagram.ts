@@ -586,6 +586,16 @@ function isTooMuchData(e: unknown) {
   return g instanceof GraphError && (g.code === 1 || /reduce the amount of data/i.test(g.message));
 }
 
+// Under Standard Access Meta filters out threads with people who have no role on the app and
+// times out on a busy inbox (code -2 / subcode 2534084, or code 1 on every page size).
+function inboxNeedsAdvancedAccess(e: unknown) {
+  const g = e as GraphError;
+  return g instanceof GraphError && (g.subcode === 2534084 || /no role on app/i.test(g.message));
+}
+
+const IG_INBOX_LIMIT =
+  "Instagram DM inbox is not readable yet: Meta only returns threads with app admins until instagram_manage_messages has Advanced Access (App Review). Automated DMs keep running through SuperProfile. Messenger inbox works: use platform \"messenger\".";
+
 export async function conversations(account: string | undefined, platform: "instagram" | "messenger", limit: number) {
   const acc = await resolveAccount(account, platform === "instagram");
   const attempts = [
@@ -602,10 +612,15 @@ export async function conversations(account: string | undefined, platform: "inst
       break;
     } catch (e) {
       lastErr = e;
+      if (inboxNeedsAdvancedAccess(e)) break;
       if (!isTooMuchData(e)) throw e;
     }
   }
-  if (lastErr) throw lastErr;
+  if (lastErr) {
+    if (platform === "instagram" && (inboxNeedsAdvancedAccess(lastErr) || isTooMuchData(lastErr)))
+      throw new GraphError(IG_INBOX_LIMIT, 400, (lastErr as GraphError).code, 2534084);
+    throw lastErr;
+  }
   // Last fallback had no messages: fetch the latest message per conversation separately.
   await mapLimit(
     list.filter((c: any) => !c.messages),

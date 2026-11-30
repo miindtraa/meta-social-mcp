@@ -134,7 +134,22 @@ export function startMock(port = 0, host = "127.0.0.1", publicBase = "") {
   );
   app.post(new RegExp(`^${V}/cm\\d+/replies$`), (_q, r) => r.json({ id: id("RP") }));
   // A busy inbox: Meta refuses nested messages on pages bigger than 5, like the real API does.
+  let igInboxStandard = false;
+  app.post("/__mock/ig-inbox-standard", (q, r) => {
+    igInboxStandard = q.query.on === "1";
+    r.json({ ok: true });
+  });
+  // Echoes its own URL as paging.next, token included, like the real API.
+  app.get(`${V}/TOKENPAGE`, (q, r) => r.json({ data: [], paging: { next: `https://graph.facebook.com${q.originalUrl}` } }));
   app.get(`${V}/PAGE1/conversations`, (q, r) => {
+    if (igInboxStandard && q.query.platform === "instagram")
+      return r.status(500).json({
+        error: {
+          message: "Your query has timed out since you have too many conversations with users who do not have a role on app.",
+          code: -2,
+          error_subcode: 2534084,
+        },
+      });
     if (/unread_count/.test(String(q.query.fields)) || Number(q.query.limit) > 5)
       return r.status(500).json({ error: { message: "Please reduce the amount of data you're asking for, then retry your request", code: 1 } });
     const withMsgs = /messages/.test(String(q.query.fields));

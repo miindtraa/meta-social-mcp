@@ -309,12 +309,37 @@ await test("hook_score marks CTA-first and medical claims down, relatable hooks 
   assert.ok(good.score > bad.score, `${good.score} > ${bad.score}`);
   assert.ok(bad.reasons.some((r) => /CTA/.test(r.why)));
   assert.ok(bad.reasons.some((r) => /Compliance/.test(r.why)));
+  assert.equal(good.pattern, "inner-thought");
+  assert.equal(good.first3Seconds.length, 8, "reel hooks come with the first-3-seconds checklist");
 });
 
 await test("comment_mining buckets audience comments and skips our own", async () => {
   const { json } = await call("comment_mining", { posts: 5 });
-  assert.equal(json.commentsRead, 2, "own reply excluded");
+  assert.equal(json.commentsRead, 4, "own reply excluded");
   assert.ok(json.praise.some((c) => c.text === "love this"));
+  assert.equal(json.recurringQuestions[0].count, 2, "two 'how to join' comments grouped");
+  assert.equal(json.ideas[0].from, "question");
+  assert.ok(json.theirWords.some((w) => w.phrase.includes("join")), "repeated phrase kept verbatim");
+});
+
+await test("hook_audit groups our hooks by pattern and folds reposts", async () => {
+  const { json } = await call("hook_audit", { posts: 20 });
+  assert.ok(json.uniqueHooks >= 1);
+  assert.ok(Array.isArray(json.byPattern) && json.byPattern.every((r) => r.pattern && r.n >= 1));
+  assert.ok(json.sayYouFirstLine && json.curiosityWords);
+});
+
+await test("hook patterns: Miindtraa shapes first, Ootto patterns after", async () => {
+  const { hookPattern, powerWords } = await import("../dist/hooks.js");
+  assert.equal(hookPattern("I agree these techniques can sound weird but..."), "doubt-first");
+  assert.equal(hookPattern("\"i think i'm not disciplined enough\""), "inner-thought");
+  assert.equal(hookPattern("Comment TRIBE to get the free course"), "cta-first");
+  assert.equal(hookPattern("If you are tired of self sabotaging"), "if-you");
+  assert.equal(hookPattern("Arun was taught to be a Good Child"), "story");
+  assert.equal(hookPattern("5 quiet signs your body is still on alert"), "listicle");
+  assert.equal(hookPattern("You're using Claude wrong"), "contrarian");
+  assert.equal(hookPattern("spending never felt this easy"), "plain-statement");
+  assert.ok(powerWords("Stop doing this weird mistake").includes("weird"));
 });
 
 await test("competitor_posts browses and sorts an account's posts", async () => {

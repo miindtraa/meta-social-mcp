@@ -16,7 +16,8 @@ Price: $10/week (16 reels, 1 brand) or $48/month (100 reels, credits for avatars
 | Research: creators and reels in your niche | `competitor_track`, `competitor_report`, `hook_bank`, `competitor_posts`, `ig_hashtag_research` | Tracks peers every 4 hours: follower growth per week, views in the first 24 h, breakouts, their comment keywords and hashtags. Ootto shows a snapshot; this keeps history |
 | (niche research) | `viral_radar`, `niche_discover` | Breakouts across every tracked account (3x+ their usual, rising fast in the first 48-72 h, or reaching far beyond their followers) with shared hook patterns; finds new accounts from peers' mentions and collabs |
 | Reels "scored" before export | `hook_score` | 1-10 against your own winners and flops and the niche: CTA-first, 'If you...' openings, near-repeats, copying a competitor, missing CTA keyword, medical-claim wording |
-| (not offered) | `comment_mining` | Your comments sorted into questions, buying intent, pain points, objections, praise, in the audience's own words |
+| (not offered) | `comment_mining` | Your comments sorted into questions, buying intent, pain points, objections, praise; recurring questions grouped with counts; ideas only where 2+ real comments asked; the phrases the audience repeats, verbatim |
+| `story-audit` skill (open source) | `hook_audit` | Your hooks grouped by opening shape (inner thought, doubt-first, story, listicle, 'If you...', CTA-first...), reposts folded, medians and the exception count, the worst hook to rewrite |
 | Reads a reel's hook, script, structure | `analyze_post`, `analyze_video` | Frames of the first 3 seconds, cut pacing, words per second, timestamped transcript (Hindi and English, free local model), every carousel slide |
 | (not offered) | `story_report` | Your own stories' exits, taps and sequence retention, saved before Instagram deletes them after 24 h |
 | Ideas from what works | Claude + `growth_audit` + the autopilot skill | Built on your own winners, not only the niche |
@@ -49,3 +50,15 @@ Price: $10/week (16 reels, 1 brand) or $48/month (100 reels, credits for avatars
 - Real audits on your numbers: winners vs flops, best day and hour, save and share rates, demographics.
 - No reel limits, no credits, no subscription, your data on your own server.
 - Your own voice and offer skills (amaey-voice, growth-engine) drive every word.
+
+## Ootto's open-source repos (github.com/Ootto-AI), checked 30 November 2026
+
+| Repo | What it is | What we took or why not |
+|---|---|---|
+| claude-virality-skill | The hook rules from @jayantcreates.ai's 262 posts: frame 0 moves, recognisable, claim lands at 1.2-1.6 s, works on mute, about the viewer | Its 8-point first-3-seconds checklist now comes back from `hook_score` for every reel. Its "say you" finding is tested on our own data in `hook_audit` instead of assumed (on @miindtraa, "you" in the first line has sat with the flops) |
+| claude-story-audit | Group your own hooks by the shape of the first line, medians not means, and the exception count | Built in as `hook_audit`, with Miindtraa's own shapes (inner thought, doubt-first, story) |
+| claude-content-skills (55 skills) | hook-mining (pattern buckets and power words), comment-mining, trend-spotter, going-viral, ab-hook-tester, viral-hook-writer, reel-analyzer and more | Hook patterns and power words now tag every hook in `hook_bank`, `viral_radar` and `hook_score`; remix rule (keep the pattern, swap only the charged words) is in the server instructions and the autopilot skill. comment-mining's "recurring questions with counts" and "their words" are in `comment_mining`. The rest are prompt skills our own skills (amaey-voice, amaey-reels-os, growth-engine) already cover in Miindtraa's voice |
+| ootto-watch | Download any video, frames + transcript on one timeline | Same job as `analyze_post` / `analyze_video`, which already run on the server with Hindi and English transcripts |
+| claude-instagram-autopilot | Composio + agent-reach + Remotion + a GitHub Action | Our connector does the posting, research and rendering itself on your own server, with Facebook too |
+| claude-figma-stack | Figma plugin + a GitHub Actions comment-to-DM monitor | Our comment-to-DM rules run on the server every 3 minutes for Instagram and Facebook |
+| claude-lead-skills, -inbox-, -support-, -scheduling-, -invoice-, -reporting-skills, claude-agent-blueprint | Generic small-business prompt skills | Not social-media tools; Miindtraa's own sales and nurture skills are more specific |

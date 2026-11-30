@@ -127,6 +127,8 @@ export function startMock(port = 0, host = "127.0.0.1", publicBase = "") {
         { id: "cm1", text: "GUIDE please!", username: "alice", timestamp: now(), from: { id: "IGSID1", username: "alice" } },
         { id: "cm2", text: "love this", username: "bob", timestamp: now(), from: { id: "IGSID2", username: "bob" } },
         { id: "cm3", text: "guide", username: "miindtraa", timestamp: now(), from: { id: "IG1", username: "miindtraa" } },
+        { id: "cm4", text: "How to join?", username: "carol", timestamp: now(), from: { id: "IGSID4", username: "carol" } },
+        { id: "cm5", text: "how to join this course?", username: "dan", timestamp: now(), from: { id: "IGSID5", username: "dan" } },
       ],
     }),
   );

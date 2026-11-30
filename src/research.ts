@@ -16,6 +16,7 @@ import { igAccount, listAccounts } from "./accounts.js";
 import { hookOf, insightsSafe } from "./instagram.js";
 import { readBytes } from "./media.js";
 import { newId } from "./store.js";
+import { hookPattern, powerWords } from "./hooks.js";
 
 // ---------- small helpers ----------
 
@@ -312,7 +313,7 @@ export function hookBank(days: number, limit: number, includeSelf: boolean, form
     .filter((r, i, arr) => arr.findIndex((x) => x.permalink === r.permalink) === i)
     .filter((r) => !format || r.format === format)
     .sort((a: any, b: any) => (b.vsTheirMedian || 0) - (a.vsTheirMedian || 0));
-  return all.slice(0, limit).map((r: any) => ({ hook: r.hook, account: r.account, format: r.format, vsTheirMedian: r.vsTheirMedian, views: r.views, comments: r.comments, cta: r.cta, permalink: r.permalink, date: r.date.slice(0, 10) }));
+  return all.slice(0, limit).map((r: any) => ({ hook: r.hook, pattern: hookPattern(r.hook), powerWords: powerWords(r.hook), account: r.account, format: r.format, vsTheirMedian: r.vsTheirMedian, views: r.views, comments: r.comments, cta: r.cta, permalink: r.permalink, date: r.date.slice(0, 10) }));
 }
 
 // ---------- Viral radar: what is breaking out across every tracked account right now ----------
@@ -352,7 +353,7 @@ export function viralRadar(opts: { days: number; minMultiple: number; limit: num
         rising ? (velocity ? `rising fast: ${velocity}x their usual first-24h views` : "rising fast in its first 2 days") : null,
         smallAccountOutlier ? `views ${r.viewsPerFollowerPct}% of their followers (reached far beyond their audience)` : null,
       ].filter(Boolean);
-      hits.push({ ...r, followers: st.followers, ageHours: ageH, velocityVs24hMedian: velocity, signals, shape: hookShape(r.hook) });
+      hits.push({ ...r, followers: st.followers, ageHours: ageH, velocityVs24hMedian: velocity, signals, pattern: hookPattern(r.hook), powerWords: powerWords(r.hook), shape: hookShape(r.hook) });
     }
   }
   hits.sort((a, b) => (b.vsTheirMedian ?? 0) - (a.vsTheirMedian ?? 0) || Date.parse(b.date) - Date.parse(a.date));
@@ -363,6 +364,11 @@ export function viralRadar(opts: { days: number; minMultiple: number; limit: num
   for (const h of top) if (h.cta) ctas.set(h.cta, (ctas.get(h.cta) || 0) + 1);
   const formats = new Map<string, number>();
   for (const h of top) formats.set(h.format, (formats.get(h.format) || 0) + 1);
+  const count = (xs: string[]) => {
+    const m = new Map<string, number>();
+    for (const x of xs) m.set(x, (m.get(x) || 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
   return {
     windowDays: opts.days,
     accountsScanned: Object.values(tdb()).filter((t) => opts.includeSelf || !t.self).length,
@@ -378,10 +384,12 @@ export function viralRadar(opts: { days: number; minMultiple: number; limit: num
           hooksOpeningWithQuotePct: share("quote"),
           hooksOpeningWithCtaPct: share("ctaFirst"),
           commentKeywords: [...ctas.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
+          hookPatternMix: count(top.map((h) => h.pattern)),
+          topPowerWords: count(top.flatMap((h) => h.powerWords)).slice(0, 12),
         }
       : null,
     next:
-      "For the top reels, run analyze_post (username + permalink) to see the first 3 seconds, pacing and script. Turn each into a Miindtraa version: same structure, our topic and words. Never copy their words or footage.",
+      "For the top reels, run analyze_post (username + permalink) to see the first 3 seconds, pacing and script. Turn each into a Miindtraa version: keep the pattern, clause order and any number (ours, and real), swap only the charged words for our own. Never copy their words or footage. Then hook_score each option.",
     note: "Built from this server's own checks every few hours. Other accounts' reach, saves and watch time are private to them.",
   };
 }

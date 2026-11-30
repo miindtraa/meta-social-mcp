@@ -22,7 +22,8 @@ export const HOOK_PATTERNS: [string, RegExp][] = [
 ];
 
 export function hookPattern(hook: string) {
-  const h = (hook || "").trim();
+  // Ignore leading emoji and symbols ("💬 Comment LIFE...") but keep quotes and digits, which carry meaning.
+  const h = (hook || "").trim().replace(/^[^\p{L}\p{N}"“'‘]+/u, "");
   for (const [name, re] of HOOK_PATTERNS) if (re.test(h)) return name;
   return "plain-statement";
 }

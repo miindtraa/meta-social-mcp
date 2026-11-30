@@ -354,6 +354,7 @@ await test("hook patterns: Miindtraa shapes first, Ootto patterns after", async 
   assert.equal(hookPattern("I agree these techniques can sound weird but..."), "doubt-first");
   assert.equal(hookPattern("\"i think i'm not disciplined enough\""), "inner-thought");
   assert.equal(hookPattern("Comment TRIBE to get the free course"), "cta-first");
+  assert.equal(hookPattern("💬 Comment “LIFE” and I’ll DM you a guide"), "cta-first", "leading emoji ignored");
   assert.equal(hookPattern("If you are tired of self sabotaging"), "if-you");
   assert.equal(hookPattern("Arun was taught to be a Good Child"), "story");
   assert.equal(hookPattern("5 quiet signs your body is still on alert"), "listicle");

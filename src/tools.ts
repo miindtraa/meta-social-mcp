@@ -14,6 +14,8 @@ import { startReel, waitForJob, getJob, type RenderJob } from "./reel.js";
 import { brandFromWebsite, growthAudit, bestSlot } from "./growth.js";
 import * as research from "./research.js";
 import * as viral from "./viral.js";
+import { startBroll, clipUsage } from "./broll.js";
+import { createTrialBatch, findBatch, batchView, scheduleBatch, trialReport } from "./trials.js";
 
 function reelResult(j: RenderJob | undefined) {
   if (!j) return { content: [{ type: "text" as const, text: "No render with that id." }], isError: true };
@@ -110,6 +112,12 @@ const igOptions = {
     .enum(["MANUAL", "SS_PERFORMANCE"])
     .optional()
     .describe("Reels: post as a Trial Reel shown to non-followers first. MANUAL = you graduate it in the app; SS_PERFORMANCE = auto if it performs"),
+  music_id: z
+    .string()
+    .optional()
+    .describe("Reels: Instagram music or original sound to attach (music_id from audio_search). Instagram plays it from the start"),
+  music_volume: z.number().min(1).max(100).optional().describe("Reels: attached music volume 1-100 (default 100)"),
+  video_volume: z.number().min(1).max(100).optional().describe("Reels: the video's own sound 1-100 when music is attached (default 100)"),
   extra_params: z.record(z.string(), z.unknown()).optional().describe("Any other Graph API container parameter, passed through as-is"),
 };
 
@@ -132,6 +140,9 @@ function igSpec(a: any): PostSpec {
       userTags: a.user_tags,
       aiGenerated: a.ai_generated,
       trialReel: a.trial_reel,
+      musicId: a.music_id,
+      musicVolume: a.music_volume,
+      videoVolume: a.video_volume,
       extra: a.extra_params,
     },
   };
@@ -1097,6 +1108,256 @@ export function registerTools(server: McpServer) {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ render_id, wait_seconds }) => reelResult(await waitForJob(render_id, wait_seconds) ?? getJob(render_id)),
+  );
+
+  // ===== B-roll reels and the trial reel machine =====
+  server.registerTool(
+    "audio_search",
+    {
+      title: "Find Instagram music",
+      description:
+        "Search Instagram's music (or original sounds) that Meta allows apps to attach to reels. Leave query empty for what is trending. Pass a result's music_id to ig_publish, schedule_post, draft_save or trial_batch_create. The catalogue can differ from the app's, the track plays from its start, and the reel cannot be previewed with the music before it posts.",
+      inputSchema: {
+        query: z.string().optional().describe("Mood, genre, song or artist, e.g. 'calm piano', 'lofi', 'emotional hindi'"),
+        type: z.enum(["music", "original_sound"]).default("music"),
+        limit: z.number().int().min(1).max(25).default(10),
+        account,
+      },
+      annotations: RO,
+    },
+    run(async ({ query, type, limit, account }) => ig.igAudioSearch(account, query, type, limit)),
+  );
+
+  const clipInput = z.union([
+    z.string(),
+    z.object({
+      source: z.string().describe("Footage link: Google Drive file ('Anyone with the link'), Dropbox, or direct MP4"),
+      start: z.number().min(0).optional().describe("Seconds into the clip to start"),
+      seconds: z.number().min(0.5).max(30).optional().describe("How long to use this clip"),
+    }),
+  ]);
+
+  server.registerTool(
+    "render_broll_reel",
+    {
+      title: "Make a B-roll reel (text on footage)",
+      description:
+        "Cut 1-8 footage clips (Google Drive links shared 'Anyone with the link', Dropbox or direct MP4) into one 9:16 reel with hook text on top, the classic text-on-B-roll reel. " +
+        "Rules from reels that work: hook text is the first thing read, 6-14 words, one idea, written to stop a scroll; footage moves from frame 0; 6-12 s so it loops; text sits clear of Instagram's buttons. " +
+        "Music: leave 'music' empty and attach Instagram music at publish with music_id (audio_search). Nothing is posted. Returns the video, a cover and a public link.",
+      inputSchema: {
+        clips: z.array(clipInput).min(1).max(8),
+        hook: z.string().describe("On-screen text. A new line starts a new highlighted strip"),
+        lines: z.array(z.string()).max(4).optional().describe("Optional follow-up texts shown one after another after the hook"),
+        keyword: z.string().optional().describe("Comment keyword shown as a pill for the last 3 s, e.g. RESET"),
+        seconds: z.number().min(3).max(90).default(9),
+        text_style: z.enum(["box", "shadow", "accent"]).default("box").describe("box = white strips with dark text (Instagram's text tool look); shadow = white text with shadow; accent = brand-colour strips"),
+        position: z.enum(["top", "middle", "bottom"]).default("top"),
+        accent: z.string().optional(),
+        font: z.string().optional().describe("Google Font; default = first brand font"),
+        show_handle: z.boolean().default(false),
+        music: z.string().optional().describe("Audio link to mix in. Prefer music_id at publish instead"),
+        music_volume: z.number().min(0).max(1).optional(),
+        keep_clip_audio: z.boolean().default(false),
+        wait_seconds: z.number().min(0).max(110).default(100),
+        account,
+      },
+      annotations: LOCAL,
+    },
+    async (a) => {
+      try {
+        let brand: BrandProfile = {};
+        let handle: string | undefined;
+        try {
+          const acc = await resolveAccount(a.account);
+          brand = db().brands[acc.igId || acc.pageId] || {};
+          handle = acc.igUsername ? `@${acc.igUsername}` : undefined;
+        } catch {
+          /* works without a connected account */
+        }
+        const clips = a.clips.map((c) => (typeof c === "string" ? { source: c } : c));
+        const job = startBroll({
+          clips,
+          hook: a.hook,
+          lines: a.lines,
+          keyword: a.keyword,
+          seconds: a.seconds,
+          textStyle: a.text_style,
+          position: a.position,
+          accent: a.accent || brand.colors?.[0],
+          font: a.font || brand.fonts?.[0],
+          handle: a.show_handle ? handle : undefined,
+          music: a.music,
+          musicVolume: a.music_volume,
+          keepClipAudio: a.keep_clip_audio,
+        });
+        return reelResult(await waitForJob(job.id, a.wait_seconds));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "broll_usage",
+    {
+      title: "Check footage reuse",
+      description: "How many times each footage link has already been used in a rendered reel, so fresh clips go first.",
+      inputSchema: { clips: z.array(z.string()).min(1).max(100) },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    run(async ({ clips }) => clips.map((c) => ({ clip: c, ...clipUsage(c) }))),
+  );
+
+  function batchResult(view: ReturnType<typeof batchView>, extra: Record<string, unknown> = {}) {
+    const content: any[] = [{ type: "text", text: scrubTokens(JSON.stringify({ ...view, ...extra }, null, 1)) }];
+    for (const v of view.variants) {
+      const j = getJob(findBatch(view.batchId).variants.find((x) => x.label === v.variant)!.renderId);
+      if (j?.status === "done" && j.cover && fs.existsSync(j.cover)) {
+        content.push({ type: "text", text: `Variant ${v.variant}: ${v.hook}` });
+        content.push({ type: "image", data: fs.readFileSync(j.cover).toString("base64"), mimeType: "image/jpeg" });
+      }
+    }
+    return { content };
+  }
+
+  async function waitBatch(id: string, maxSec: number) {
+    const end = Date.now() + maxSec * 1000;
+    let b = findBatch(id);
+    while (b.status === "rendering" && Date.now() < end) {
+      await new Promise((r) => setTimeout(r, 2000));
+      b = findBatch(id);
+    }
+    return b;
+  }
+
+  server.registerTool(
+    "trial_batch_create",
+    {
+      title: "Trial reel machine: make a batch",
+      description:
+        "Turn one idea into 2-5 B-roll Trial Reel variants and save each as a draft (nothing is posted). Each variant gets its own hook line, its own footage from clip_pool (least-used clips first, no repeats in the batch) and its own Instagram track. " +
+        "Trial reels are shown to non-followers first, so testing them does not tire your followers. Flow: trial_batch_create -> show the user every variant (covers, hooks, caption, music) -> on a clear yes trial_batch_schedule -> 48-72 h after posting trial_report -> next batch builds on the winner.",
+      inputSchema: {
+        name: z.string().optional(),
+        caption: z.string().describe("Caption shared by all variants (the story, the CTA keyword line, hashtags)"),
+        first_comment: z.string().optional(),
+        hooks: z.array(z.string()).min(1).max(5).describe("One on-screen hook per variant; reused in turn if fewer than variants"),
+        lines: z.array(z.string()).max(4).optional().describe("Optional follow-up on-screen texts shared by all variants"),
+        clip_pool: z.array(z.string()).min(1).max(60).describe("Footage links to choose from (Google Drive files shared 'Anyone with the link')"),
+        clips_per_reel: z.number().int().min(1).max(6).default(3),
+        variants: z.number().int().min(1).max(5).default(3),
+        seconds: z.number().min(3).max(60).default(9),
+        keyword: z.string().optional().describe("Comment keyword shown as a pill at the end; must match a live keyword automation (SuperProfile or autoreply rule)"),
+        text_style: z.enum(["box", "shadow", "accent"]).default("box"),
+        position: z.enum(["top", "middle", "bottom"]).default("top"),
+        music_ids: z.array(z.string()).max(5).optional().describe("Instagram music ids from audio_search, one per variant in turn"),
+        music_query: z.string().optional().describe("Or a mood/genre; each variant gets a different matching track"),
+        graduation: z
+          .enum(["MANUAL", "SS_PERFORMANCE"])
+          .default("SS_PERFORMANCE")
+          .describe("SS_PERFORMANCE = Instagram shares a trial with followers automatically if it performs; MANUAL = you choose in the app"),
+        notes: z.string().optional(),
+        wait_seconds: z.number().min(0).max(110).default(100),
+        account,
+      },
+      annotations: LOCAL,
+    },
+    async (a) => {
+      try {
+        const acc = await resolveAccount(a.account, true);
+        const brand: BrandProfile = db().brands[acc.igId!] || {};
+        const { batch, musicNote } = await createTrialBatch({
+          name: a.name,
+          account: acc.igId!,
+          accountRef: a.account,
+          caption: a.caption,
+          firstComment: a.first_comment,
+          hooks: a.hooks,
+          lines: a.lines,
+          clipPool: a.clip_pool,
+          clipsPerReel: a.clips_per_reel,
+          variants: a.variants,
+          seconds: a.seconds,
+          keyword: a.keyword,
+          textStyle: a.text_style,
+          position: a.position,
+          accent: brand.colors?.[0],
+          font: brand.fonts?.[0],
+          musicIds: a.music_ids,
+          musicQuery: a.music_query,
+          graduation: a.graduation,
+          notes: a.notes,
+        });
+        const b = await waitBatch(batch.id, a.wait_seconds);
+        return batchResult(batchView(b), {
+          musicNote,
+          next:
+            b.status === "rendering"
+              ? "Still rendering. Call trial_batch_status with this batchId in a minute."
+              : "Show the user each variant (cover, hook, music) and the caption. On a clear yes, call trial_batch_schedule.",
+        });
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "trial_batch_status",
+    {
+      title: "Trial reel machine: batch status",
+      description: "Show a trial batch: render progress, covers, drafts, schedule and links once posted. Leave batch_id empty for the latest batch.",
+      inputSchema: { batch_id: z.string().optional(), wait_seconds: z.number().min(0).max(110).default(30), list: z.boolean().default(false) },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ batch_id, wait_seconds, list }) => {
+      try {
+        if (list) return ok(db().trials.slice(-20).reverse().map((t) => ({ batchId: t.id, name: t.name, status: t.status, variants: t.variants.length, created: t.createdAt })));
+        const b = await waitBatch(findBatch(batch_id).id, wait_seconds);
+        return batchResult(batchView(b));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "trial_batch_schedule",
+    {
+      title: "Trial reel machine: schedule the batch",
+      description:
+        "Schedule a batch's variants as Trial Reels. Only after the user has seen the variants and said yes to them and the caption. run_at: 'best' (next best slots from your own results), 'now', or an ISO date-time; spacing_hours puts the variants that many hours apart (Gunjan-style reposting is about 24-72 h apart).",
+      inputSchema: {
+        batch_id: z.string().optional(),
+        run_at: z.string().default("best"),
+        spacing_hours: z.number().min(0).max(168).optional(),
+        variants: z.array(z.string()).optional().describe("Only these variant letters, e.g. ['A','C']"),
+      },
+      annotations: WRITE,
+    },
+    run(async ({ batch_id, run_at, spacing_hours, variants }) => {
+      const b = findBatch(batch_id);
+      const scheduled = await scheduleBatch(b, run_at, spacing_hours, variants);
+      if (!scheduled.length) throw new Error("Nothing to schedule: variants are still rendering, already scheduled, or failed. Check trial_batch_status.");
+      return {
+        batchId: b.id,
+        scheduled,
+        note: "They post as Trial Reels (non-followers first). Run trial_report 48-72 h after the last one goes live.",
+      };
+    }),
+  );
+
+  server.registerTool(
+    "trial_report",
+    {
+      title: "Trial reel machine: which variant won",
+      description:
+        "Rank a trial batch's posted variants by views, shares, saves, comments and watch time, name the winner and what to test next. Best 48-72 h after posting. Leave batch_id empty for the latest batch.",
+      inputSchema: { batch_id: z.string().optional(), account },
+      annotations: RO,
+    },
+    run(async ({ batch_id, account }) => trialReport(findBatch(batch_id), account)),
   );
 
   server.registerTool(

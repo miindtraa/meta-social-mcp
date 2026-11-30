@@ -47,7 +47,7 @@ const FPS = 30;
 
 // ---------- helpers ----------
 
-function run(cmd: string, args: string[], input?: (stdin: NodeJS.WritableStream) => Promise<void>) {
+export function run(cmd: string, args: string[], input?: (stdin: NodeJS.WritableStream) => Promise<void>) {
   return new Promise<string>((resolve, reject) => {
     const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"] });
     let out = "";
@@ -61,7 +61,7 @@ function run(cmd: string, args: string[], input?: (stdin: NodeJS.WritableStream)
   });
 }
 
-async function duration(file: string) {
+export async function duration(file: string) {
   const out = await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", file]);
   return Number(out.trim()) || 0;
 }
@@ -231,7 +231,8 @@ export interface RenderJob {
   id: string;
   status: "queued" | "rendering" | "done" | "failed";
   progress: number;
-  spec: ReelSpec;
+  spec: ReelSpec | Record<string, unknown>;
+  kind?: "reel" | "broll";
   file?: string;
   cover?: string;
   preview?: string;
@@ -256,9 +257,18 @@ export function getJob(id: string) {
 export function startReel(spec: ReelSpec): RenderJob {
   if (!spec.beats?.length) throw new Error("Add at least one beat.");
   const job: RenderJob = { id: newId("reel"), status: "queued", progress: 0, spec, startedAt: new Date().toISOString() };
+  return queueRender(job, renderReel);
+}
+
+/** Puts any render on the shared one-at-a-time queue, so getJob / waitForJob / render_status see it. */
+export function queueRender(job: RenderJob, fn: (job: RenderJob) => Promise<void>) {
   jobs.set(job.id, job);
-  chain = chain.then(() => renderReel(job)).catch(() => undefined);
+  chain = chain.then(() => fn(job)).catch(() => undefined);
   return job;
+}
+
+export function publishRendered(file: string, job: RenderJob) {
+  return publish(file, job);
 }
 
 function publish(file: string, job: RenderJob) {
@@ -269,7 +279,7 @@ function publish(file: string, job: RenderJob) {
 }
 
 async function renderReel(job: RenderJob) {
-  const s = job.spec;
+  const s = job.spec as ReelSpec;
   const dir = path.join(config.dataDir, "renders", job.id);
   fs.mkdirSync(dir, { recursive: true });
   const save = () => fs.writeFileSync(path.join(dir, "job.json"), JSON.stringify(job, null, 1));

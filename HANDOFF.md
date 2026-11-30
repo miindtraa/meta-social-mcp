@@ -73,7 +73,8 @@ Comment-to-DM and DMs to people outside the app only work after App Review grant
 - **Brand:** `brand_from_website`, `brand_profile_get`, `brand_profile_set`
 - **Audit and insights:** `growth_audit`, `ig_performance_report`, `account_insights`, `post_insights`, `posts_list`, `story_report`
 - **Competitor research:** `competitor_track`, `competitor_refresh`, `competitor_report`, `hook_bank`, `competitor_posts`, `analyze_post`, `analyze_video`, `ig_competitor_research`, `ig_hashtag_research`, `ig_mentions`
-- **Make:** `render_reel`, `render_status`, `render_carousel`
+- **Make:** `render_reel`, `render_status`, `render_carousel`, `render_broll_reel`, `broll_usage`
+- **Trial reel machine:** `trial_batch_create`, `trial_batch_status`, `trial_batch_schedule`, `trial_report`; music via `audio_search` + `music_id`
 - **Library:** `draft_save`, `draft_list`, `draft_delete`, `draft_publish`
 - **Publish and schedule:** `ig_publish`, `fb_publish`, `schedule_post` (`run_at: "best"`), `schedule_list`, `schedule_cancel`, `publish_queue_run`
 - **Comments and DMs:** `comment_inbox`, `comments_list`, `comment_reply`, `comment_moderate`, `ig_toggle_comments`, `private_reply`, `dm_conversations`, `dm_messages`, `dm_send`

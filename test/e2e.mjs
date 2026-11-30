@@ -21,6 +21,8 @@ try {
 }
 execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=540x960:d=2", "-f", "lavfi", "-i", "color=c=blue:s=540x960:d=2", "-f", "lavfi", "-i", "color=c=green:s=540x960:d=2",
   "-i", wav, "-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]", "-map", "[v]", "-map", "3:a", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", path.join(filesDir, "reel.mp4")]);
+for (const [name, src] of [["clip1.mp4", "testsrc2=s=1280x720:d=4"], ["clip2.mp4", "mandelbrot=s=480x854"], ["clip3.mp4", "smptebars=s=640x640:d=3"], ["clip4.mp4", "rgbtestsrc=s=720x1280:d=3"]])
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", src, "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p", path.join(filesDir, name)]);
 const canTranscribe = hasSpeech && !!process.env.WHISPER_MODEL_DIR;
 
 const mock = await startMock();
@@ -405,6 +407,67 @@ await test("story_report captures story insights with tap and exit rates", async
   assert.equal(json.stories[0].exitPct, 10);
   assert.equal(json.stories[0].tapForwardPct, 30);
   assert.equal(json.sequences[0].keptPct, 100);
+});
+
+await test("audio_search finds Instagram music to attach", async () => {
+  const { json } = await call("audio_search", { query: "calm piano", limit: 2 });
+  assert.equal(json.length, 2);
+  assert.equal(json[0].music_id, "AUD1");
+  assert.equal(callsTo(/\/ig_audio$/, "GET").at(-1).query.search_query, "calm piano");
+});
+
+await test("ig_publish attaches music with audio_configuration", async () => {
+  await call("ig_publish", { type: "reel", media: [mp4], caption: "With music", music_id: "AUD2", music_volume: 70, trial_reel: "SS_PERFORMANCE" });
+  const create = callsTo(/\/IG1\/media$/).at(-1);
+  assert.deepEqual(JSON.parse(create.body.audio_configuration), { audio_id: "AUD2", audio_volume: 70 });
+  assert.equal(create.body.trial_params, '{"graduation_strategy":"SS_PERFORMANCE"}');
+});
+
+await test("render_broll_reel cuts clips into a 9:16 reel with text", async () => {
+  const r = await client.callTool({ name: "render_broll_reel", arguments: {
+    clips: [`${mock.base}/files/clip1.mp4`, { source: `${mock.base}/files/clip2.mp4`, start: 0.5, seconds: 2 }, `${mock.base}/files/clip3.mp4`],
+    hook: "Your body remembers what your mind forgot 🥹", keyword: "reset", seconds: 7 } });
+  const info = JSON.parse(r.content[0].text);
+  assert.equal(info.status, "done", info.error);
+  assert.equal(info.seconds, 7);
+  const probe = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,width,height", "-of", "csv=p=0", info.file]).toString();
+  assert.match(probe, /video,1080,1920/);
+  assert.match(probe, /audio/);
+  assert.ok(r.content.some((c) => c.type === "image"));
+  const { json: usage } = await call("broll_usage", { clips: [`${mock.base}/files/clip1.mp4`, `${mock.base}/files/clip4.mp4`] });
+  assert.equal(usage[0].count, 1);
+  assert.equal(usage[1].count, 0);
+});
+
+await test("render trial_batch_create makes variants with their own hook, footage and music", async () => {
+  const pool = [1, 2, 3, 4].map((i) => `${mock.base}/files/clip${i}.mp4`);
+  const r = await client.callTool({ name: "trial_batch_create", arguments: {
+    name: "nervous system test", caption: "Comment RESET for the free course", hooks: ["Hook A line", "Hook B line"],
+    clip_pool: pool, clips_per_reel: 2, variants: 2, seconds: 5, keyword: "RESET", music_query: "calm", wait_seconds: 110 } });
+  const view = JSON.parse(r.content[0].text);
+  assert.equal(view.status, "ready", JSON.stringify(view));
+  assert.equal(view.variants.length, 2);
+  assert.deepEqual(view.variants.map((v) => v.hook), ["Hook A line", "Hook B line"]);
+  assert.notEqual(view.variants[0].music, view.variants[1].music);
+  assert.equal(r.content.filter((c) => c.type === "image").length, 2);
+  // clip4 was never used before, so it is picked first; no clip repeats inside the batch
+  const { json: drafts } = await call("draft_list", { draft_id: view.variants[0].draftId });
+  assert.equal(drafts.spec.options.trialReel, "SS_PERFORMANCE");
+  assert.equal(drafts.spec.options.musicId, "AUD1");
+
+  const { json: sch } = await call("trial_batch_schedule", { batch_id: view.batchId, run_at: new Date(Date.now() + 500).toISOString(), spacing_hours: 0 });
+  assert.equal(sch.scheduled.length, 2);
+  await new Promise((res) => setTimeout(res, 800));
+  await call("publish_queue_run");
+  await call("publish_queue_run");
+  const reels = callsTo(/\/IG1\/media$/).slice(-2);
+  assert.ok(reels.every((c) => c.body.trial_params === '{"graduation_strategy":"SS_PERFORMANCE"}'));
+  assert.deepEqual(reels.map((c) => JSON.parse(c.body.audio_configuration).audio_id), ["AUD1", "AUD2"]);
+
+  const { json: rep } = await call("trial_report", { batch_id: view.batchId });
+  assert.equal(rep.ranking.length, 2);
+  assert.ok(rep.winner.variant);
+  assert.equal(rep.next.length, 2);
 });
 
 console.log(`\n${passed} tests passed`);

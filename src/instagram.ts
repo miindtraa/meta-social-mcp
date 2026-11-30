@@ -53,6 +53,9 @@ type Opt = {
   userTags?: { username: string; x?: number; y?: number }[];
   aiGenerated?: boolean;
   trialReel?: "MANUAL" | "SS_PERFORMANCE";
+  musicId?: string;
+  musicVolume?: number;
+  videoVolume?: number;
   extra?: Record<string, unknown>;
 };
 
@@ -125,6 +128,13 @@ export async function igPublish(spec: PostSpec, ctx: { scheduleId?: string; draf
       thumb_offset: o.thumbOffsetMs,
       audio_name: o.audioName,
       trial_params: o.trialReel ? { graduation_strategy: o.trialReel } : undefined,
+      audio_configuration: o.musicId
+        ? {
+            audio_id: o.musicId,
+            ...(o.musicVolume ? { audio_volume: Math.round(o.musicVolume) } : {}),
+            ...(o.videoVolume ? { video_volume: Math.round(o.videoVolume) } : {}),
+          }
+        : undefined,
       ...o.extra,
     };
     containerId = await createVideoContainer(acc, p, spec.media[0].source);
@@ -214,6 +224,25 @@ export async function igPublishingLimit(account?: string) {
   const acc = await igAccount(account);
   const r = await graphGet(`${acc.igId}/content_publishing_limit`, { fields: "config,quota_usage" }, acc.pageToken);
   return r.data?.[0] || r;
+}
+
+// ---------- Instagram music (Audio API) ----------
+
+/**
+ * Searches Instagram's music and original sounds that Meta has cleared for third-party use.
+ * Without a query it returns what is trending. Needs Facebook Login tokens (System User works).
+ */
+export async function igAudioSearch(account: string | undefined, query: string | undefined, type: "music" | "original_sound", limit: number) {
+  const acc = await igAccount(account);
+  const r = await graphGet("ig_audio", { audio_type: type, user_id: acc.igId, ...(query ? { search_query: query } : {}) }, acc.pageToken);
+  return ((r.audio || r.data || []) as any[]).slice(0, limit).map((a) => ({
+    music_id: a.audio_id || a.id,
+    title: a.title,
+    artist: a.display_artist,
+    seconds: a.duration_in_ms ? Math.round(a.duration_in_ms / 1000) : undefined,
+    type: a.audio_type,
+    preview: a.download_url,
+  }));
 }
 
 // ---------- Reading media ----------

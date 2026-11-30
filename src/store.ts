@@ -105,6 +105,35 @@ export interface Lead {
   at: string;
 }
 
+export interface TrialVariant {
+  label: string; // A, B, C...
+  hook: string;
+  lines?: string[];
+  clips: string[];
+  musicId?: string;
+  musicTitle?: string;
+  renderId: string;
+  draftId?: string;
+  scheduleId?: string;
+  mediaId?: string;
+  permalink?: string;
+  error?: string;
+}
+
+export interface TrialBatch {
+  id: string;
+  name: string;
+  account: string; // IG user id
+  caption: string;
+  firstComment?: string;
+  keyword?: string;
+  graduation: "MANUAL" | "SS_PERFORMANCE";
+  variants: TrialVariant[];
+  status: "rendering" | "ready" | "scheduled" | "posted" | "reported";
+  createdAt: string;
+  notes?: string;
+}
+
 interface Data {
   brands: Record<string, BrandProfile>;
   drafts: Draft[];
@@ -114,12 +143,14 @@ interface Data {
   handled: Record<string, string>;
   leads: Lead[];
   activity: { at: string; kind: string; detail: string }[];
+  brollUsage: Record<string, { count: number; source?: string; lastUsed?: string; lastRender?: string }>;
+  trials: TrialBatch[];
 }
 
 const FILE = path.join(config.dataDir, "store.json");
 
 function empty(): Data {
-  return { brands: {}, drafts: [], schedule: [], pending: [], rules: [], handled: {}, leads: [], activity: [] };
+  return { brands: {}, drafts: [], schedule: [], pending: [], rules: [], handled: {}, leads: [], activity: [], brollUsage: {}, trials: [] };
 }
 
 let cache: Data | null = null;

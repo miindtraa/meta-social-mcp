@@ -1,0 +1,324 @@
+/**
+ * B-roll reel maker: cuts 1-8 footage clips (Google Drive, Dropbox or direct links) into one
+ * 9:16 reel and lays hook text on top, the way text-on-B-roll reels are made by hand in
+ * Instagram or CapCut. Text is drawn in Chromium (real fonts, emoji, wrapping) as transparent
+ * PNGs; ffmpeg does the cutting, cropping and overlay, so a 9 s reel renders in seconds.
+ *
+ * Music is normally attached by Instagram itself at publish time (audio_search + music_id),
+ * so the reel is rendered with a silent track unless a music link is passed.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { config } from "./config.js";
+import { newId, db, save } from "./store.js";
+import { readBytes, isUrl } from "./media.js";
+import { run, duration, queueRender, publishRendered, type RenderJob } from "./reel.js";
+
+export interface BrollClip {
+  source: string;
+  start?: number; // seconds into the clip to start from
+  seconds?: number; // how long to use it for
+}
+
+export interface BrollSpec {
+  clips: BrollClip[];
+  seconds?: number; // total length; default 9
+  hook: string; // on-screen text
+  lines?: string[]; // optional follow-up texts shown one after another after the hook
+  keyword?: string; // comment keyword shown as a pill for the last seconds
+  textStyle?: "box" | "shadow" | "accent";
+  position?: "top" | "middle" | "bottom";
+  accent?: string;
+  font?: string;
+  handle?: string; // shown small under the text when set
+  music?: string; // audio link mixed in (leave empty when attaching Instagram music at publish)
+  musicVolume?: number;
+  keepClipAudio?: boolean; // keep the first clip's own sound
+  darken?: number; // 0-0.5, dims footage so text reads; default depends on style
+}
+
+const W = 1080;
+const H = 1920;
+const FPS = 30;
+
+/** A stable key per clip so we can tell when the same footage is reused. */
+export function clipKey(source: string) {
+  const drive = source.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]{10,})/)?.[1];
+  if (drive) return `drive:${drive}`;
+  return crypto.createHash("sha1").update(source.split("?")[0]).digest("hex").slice(0, 16);
+}
+
+export function clipUsage(source: string) {
+  return db().brollUsage[clipKey(source)] || { count: 0 };
+}
+
+export function markClipsUsed(sources: string[], renderId: string) {
+  const u = db().brollUsage;
+  for (const s of sources) {
+    const k = clipKey(s);
+    const cur = u[k] || { count: 0, source: s };
+    u[k] = { ...cur, source: s, count: cur.count + 1, lastUsed: new Date().toISOString(), lastRender: renderId };
+  }
+  save();
+}
+
+/** Picks `n` clips from a pool, least used first, skipping any in `avoid`. Keeps pool order on ties. */
+export function pickClips(pool: string[], n: number, avoid: Set<string> = new Set()) {
+  const uniq = [...new Map(pool.map((s) => [clipKey(s), s])).values()];
+  const ranked = uniq
+    .map((s, i) => ({ s, i, used: clipUsage(s).count, avoided: avoid.has(clipKey(s)) ? 1 : 0 }))
+    .sort((a, b) => a.avoided - b.avoided || a.used - b.used || a.i - b.i);
+  return ranked.slice(0, n).map((x) => x.s);
+}
+
+function esc(s: string) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function fontSize(text: string) {
+  const n = text.length;
+  if (n <= 28) return 84;
+  if (n <= 55) return 72;
+  if (n <= 90) return 62;
+  if (n <= 140) return 54;
+  return 46;
+}
+
+function overlayHtml(s: BrollSpec) {
+  const font = s.font || "Inter";
+  const accent = s.accent || "#E4572E";
+  const fontUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font)}:wght@600;700;800;900&display=block`;
+  const style = s.textStyle || "box";
+  const top = s.position === "middle" ? "50%" : s.position === "bottom" ? "auto" : "330px";
+  const bottom = s.position === "bottom" ? "560px" : "auto";
+  const shift = s.position === "middle" ? "translateY(-50%)" : "none";
+  return `<!doctype html><html><head><meta charset="utf-8"><link href="${fontUrl}" rel="stylesheet"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:${W}px;height:${H}px;overflow:hidden;background:transparent}
+body{font-family:'${font}','Inter',system-ui,'Noto Color Emoji',sans-serif}
+#t{position:absolute;left:80px;right:80px;top:${top};bottom:${bottom};transform:${shift};text-align:center}
+#t .tx{font-weight:800;line-height:1.42;letter-spacing:-.01em}
+.box .tx span{background:#fff;color:#111;padding:.08em .32em;border-radius:.22em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.accent .tx span{background:${accent};color:#fff;padding:.08em .32em;border-radius:.22em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.shadow .tx{color:#fff;line-height:1.18;text-shadow:0 3px 6px rgba(0,0,0,.85),0 0 28px rgba(0,0,0,.65)}
+.hd{margin-top:28px;font-size:34px;font-weight:700;color:#fff;opacity:.9;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+#p{position:absolute;left:0;right:0;top:1230px;display:none;justify-content:center}
+#p div{background:${accent};color:#fff;font-weight:900;font-size:70px;padding:24px 52px;border-radius:120px;box-shadow:0 18px 50px rgba(0,0,0,.35);white-space:nowrap}
+</style></head><body><div id="t" class="${style}"></div><div id="p"><div></div></div>
+<script>
+window.showText = (html, size, handle) => {
+  const t = document.getElementById('t');
+  t.innerHTML = '<div class="tx" style="font-size:' + size + 'px">' + html + '</div>' + (handle ? '<div class="hd">' + handle + '</div>' : '');
+  t.style.display = 'block'; document.getElementById('p').style.display = 'none';
+};
+window.showPill = (text) => {
+  document.getElementById('t').style.display = 'none';
+  const p = document.getElementById('p'); p.firstChild.textContent = text; p.style.display = 'flex';
+};
+</script></body></html>`;
+}
+
+/** Renders each text card and the keyword pill to transparent PNGs. */
+async function textCards(s: BrollSpec, texts: string[], dir: string) {
+  let pw: any;
+  try {
+    pw = await import("playwright" as string);
+  } catch {
+    throw new Error("Text overlays need Playwright. Run: npm install playwright && npx playwright install chromium");
+  }
+  const exe = process.env.CHROMIUM_PATH;
+  const browser = await pw.chromium.launch(exe ? { executablePath: exe } : {});
+  try {
+    const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    await page.setContent(overlayHtml(s), { waitUntil: "networkidle" });
+    await page.evaluate("document.fonts.ready");
+    const out: string[] = [];
+    for (let i = 0; i < texts.length; i++) {
+      // Each line of the text becomes its own highlighted strip, like Instagram's text tool.
+      const html = texts[i]
+        .split(/\n+/)
+        .map((l) => `<span>${esc(l.trim())}</span>`)
+        .join("<br>");
+      await page.evaluate(([h, z, hd]: [string, number, string]) => (window as any).showText(h, z, hd), [html, fontSize(texts[i]), i === 0 && s.handle ? esc(s.handle) : ""]);
+      const f = path.join(dir, `text${i}.png`);
+      await page.screenshot({ path: f, type: "png", omitBackground: true });
+      out.push(f);
+    }
+    let pill: string | undefined;
+    if (s.keyword) {
+      await page.evaluate((k: string) => (window as any).showPill(k), `Comment ${s.keyword.toUpperCase()} 👇`);
+      pill = path.join(dir, "pill.png");
+      await page.screenshot({ path: pill, type: "png", omitBackground: true });
+    }
+    return { cards: out, pill };
+  } finally {
+    await browser.close().catch(() => undefined);
+  }
+}
+
+async function download(source: string, dir: string, name: string) {
+  const f = await readBytes(source);
+  if (isUrl(source) && !/^video\/|^audio\/|octet-stream/.test(f.mime) && !/\.(mp4|mov|m4v|webm|mp3|m4a|wav|aac)$/i.test(f.filename)) {
+    throw new Error(`${source} is not a video or audio file (${f.mime}).`);
+  }
+  const ext = path.extname(f.filename) || ".mp4";
+  const p = path.join(dir, name + ext);
+  fs.writeFileSync(p, f.bytes);
+  return p;
+}
+
+async function hasAudio(file: string) {
+  const out = await run("ffprobe", ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", file]).catch(() => "");
+  return out.trim().length > 0;
+}
+
+export function startBroll(spec: BrollSpec, meta: Record<string, unknown> = {}): RenderJob {
+  if (!spec.clips?.length) throw new Error("Pass at least one clip.");
+  if (spec.clips.length > 8) throw new Error("Use at most 8 clips.");
+  if (!spec.hook?.trim()) throw new Error("Pass the hook text.");
+  const job: RenderJob = {
+    id: newId("broll"),
+    kind: "broll",
+    status: "queued",
+    progress: 0,
+    spec: { ...spec, ...meta } as Record<string, unknown>,
+    startedAt: new Date().toISOString(),
+  };
+  return queueRender(job, (j) => renderBroll(j, spec));
+}
+
+async function renderBroll(job: RenderJob, s: BrollSpec) {
+  const dir = path.join(config.dataDir, "renders", job.id);
+  fs.mkdirSync(dir, { recursive: true });
+  const persist = () => fs.writeFileSync(path.join(dir, "job.json"), JSON.stringify(job, null, 1));
+  job.status = "rendering";
+  persist();
+  try {
+    const total = Math.max(3, Math.min(s.seconds ?? 9, 90));
+
+    // 1. Footage
+    const files: string[] = [];
+    for (let i = 0; i < s.clips.length; i++) {
+      files.push(await download(s.clips[i].source, dir, `clip${i}`));
+      job.progress = Math.round(((i + 1) / s.clips.length) * 30);
+    }
+    const lens = await Promise.all(files.map(duration));
+    const fixed = s.clips.reduce((a, c) => a + (c.seconds || 0), 0);
+    const free = s.clips.filter((c) => !c.seconds).length;
+    const share = free ? Math.max(0.8, (total - fixed) / free) : 0;
+    const plan = s.clips.map((c, i) => {
+      const need = c.seconds || share;
+      const len = lens[i] || need;
+      // Default: start a little in, where hand-held footage has settled.
+      const start = c.start ?? (len > need + 1 ? Math.min((len - need) * 0.3, 4) : 0);
+      return { file: files[i], need, start, loop: len < start + need };
+    });
+
+    // 2. Text cards
+    const texts = [s.hook, ...(s.lines || [])].map((t) => t.trim()).filter(Boolean);
+    const { cards, pill } = await textCards(s, texts, dir);
+    job.progress = 45;
+
+    // Timing: with follow-up lines the texts share the reel; otherwise the hook stays on screen.
+    const pillDur = pill ? Math.min(3, total * 0.35) : 0;
+    const slots =
+      texts.length === 1
+        ? [{ from: 0, to: total }]
+        : texts.map((_, i) => {
+            const span = (total - pillDur * 0.5) / texts.length;
+            return { from: i * span, to: i === texts.length - 1 ? total : (i + 1) * span };
+          });
+
+    // 3. One ffmpeg pass: trim/crop each clip, join, dim, lay the cards on top.
+    const style = s.textStyle || "box";
+    const dim = s.darken ?? (style === "shadow" ? 0.12 : 0.04);
+    const args = ["-y", "-loglevel", "error"];
+    plan.forEach((p) => {
+      if (p.loop) args.push("-stream_loop", "-1");
+      args.push("-ss", p.start.toFixed(2), "-t", p.need.toFixed(2), "-i", p.file);
+    });
+    const firstCard = plan.length;
+    cards.forEach((c) => args.push("-loop", "1", "-t", total.toFixed(2), "-i", c));
+    const pillIdx = pill ? plan.length + cards.length : -1;
+    if (pill) args.push("-loop", "1", "-t", total.toFixed(2), "-i", pill);
+    let nextIn = plan.length + cards.length + (pill ? 1 : 0);
+    const music = s.music ? await download(s.music, dir, "music") : undefined;
+    const musicIdx = music ? nextIn++ : -1;
+    if (music) args.push("-stream_loop", "-1", "-i", music);
+    const clipAudio = s.keepClipAudio && (await hasAudio(plan[0].file));
+
+    const f: string[] = [];
+    plan.forEach((p, i) => {
+      f.push(
+        `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${FPS},format=yuv420p,trim=duration=${p.need.toFixed(2)},setpts=PTS-STARTPTS[c${i}]`,
+      );
+    });
+    f.push(`${plan.map((_, i) => `[c${i}]`).join("")}concat=n=${plan.length}:v=1:a=0,trim=duration=${total.toFixed(2)},eq=brightness=${(-dim).toFixed(2)}[b0]`);
+    let last = "b0";
+    cards.forEach((_, i) => {
+      const { from, to } = slots[i];
+      const fadeIn = i === 0 ? 0.01 : 0.18;
+      f.push(
+        `[${firstCard + i}:v]format=rgba,fade=t=in:st=${from.toFixed(2)}:d=${fadeIn}:alpha=1,fade=t=out:st=${Math.max(from, to - 0.15).toFixed(2)}:d=0.15:alpha=1[t${i}]`,
+      );
+      f.push(`[${last}][t${i}]overlay=0:0:enable='between(t,${from.toFixed(2)},${to.toFixed(2)})'[b${i + 1}]`);
+      last = `b${i + 1}`;
+    });
+    if (pill) {
+      const st = total - pillDur;
+      f.push(`[${pillIdx}:v]format=rgba,fade=t=in:st=${st.toFixed(2)}:d=0.2:alpha=1[pl]`);
+      f.push(`[${last}][pl]overlay=0:0:enable='gte(t,${st.toFixed(2)})'[vout]`);
+    } else {
+      f.push(`[${last}]null[vout]`);
+    }
+    // Audio: Instagram rejects video without an audio track, so there is always one.
+    let audioMap: string[];
+    if (music || clipAudio) {
+      const parts: string[] = [];
+      if (clipAudio) {
+        f.push(`[0:a]aresample=48000,apad[ca]`);
+        parts.push("[ca]");
+      }
+      if (music) {
+        f.push(`[${musicIdx}:a]aresample=48000,volume=${s.musicVolume ?? 0.7},afade=t=out:st=${Math.max(0, total - 1)}:d=1[ma]`);
+        parts.push("[ma]");
+      }
+      f.push(parts.length > 1 ? `${parts.join("")}amix=inputs=2:duration=longest:normalize=0[aout]` : `${parts[0]}anull[aout]`);
+      audioMap = ["-map", "[aout]"];
+    } else {
+      args.push("-f", "lavfi", "-t", total.toFixed(2), "-i", "anullsrc=r=48000:cl=stereo");
+      audioMap = ["-map", `${nextIn++}:a`];
+    }
+    const file = path.join(dir, "reel.mp4");
+    args.push(
+      "-filter_complex", f.join(";"),
+      "-map", "[vout]", ...audioMap,
+      "-t", total.toFixed(2), "-r", String(FPS),
+      "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+      "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", file,
+    );
+    job.progress = 55;
+    await run("ffmpeg", args);
+
+    // Cover: a frame where the hook is fully on screen.
+    const cover = path.join(dir, "cover.jpg");
+    await run("ffmpeg", ["-y", "-loglevel", "error", "-ss", Math.min(1, total / 3).toFixed(2), "-i", file, "-frames:v", "1", "-q:v", "3", cover]);
+
+    job.file = file;
+    job.cover = cover;
+    job.seconds = Math.round(total * 10) / 10;
+    job.publicUrl = publishRendered(file, job);
+    job.coverUrl = publishRendered(cover, job);
+    job.status = "done";
+    job.progress = 100;
+    markClipsUsed(s.clips.map((c) => c.source), job.id);
+    for (const c of files) fs.rmSync(c, { force: true }); // keep the server's disk small
+  } catch (e: any) {
+    job.status = "failed";
+    job.error = e.message;
+  } finally {
+    job.finishedAt = new Date().toISOString();
+    persist();
+  }
+}

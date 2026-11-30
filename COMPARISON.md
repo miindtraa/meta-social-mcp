@@ -21,6 +21,7 @@ Price: $10/week (16 reels, 1 brand) or $48/month (100 reels, credits for avatars
 | Reads a reel's hook, script, structure | `analyze_post`, `analyze_video` | Frames of the first 3 seconds, cut pacing, words per second, timestamped transcript (Hindi and English, free local model), every carousel slide |
 | (not offered) | `story_report` | Your own stories' exits, taps and sequence retention, saved before Instagram deletes them after 24 h |
 | Ideas from what works | Claude + `growth_audit` + the autopilot skill | Built on your own winners, not only the niche |
+| B-roll reels and trial testing | `render_broll_reel`, `trial_batch_create`, `trial_report` | Drive footage cut into text-on-B-roll reels, posted as Trial Reels with Instagram music, ranked after 48-72 h |
 | Make a reel | `render_reel` | Animated words, highlight chips, counters, lists, CTA pill, logos on frame 0, your colours and font, over footage or images, music and voiceover. Unlimited, no credits |
 | Make a carousel | `render_carousel` (or Canva connector) | JPEG, Instagram-ready |
 | Change a reel | Ask Claude; it re-renders | Earlier renders are kept |

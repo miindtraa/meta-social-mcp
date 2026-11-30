@@ -46,9 +46,20 @@ Once a week also run `niche_discover` (auto_track_top 2 or 3) so the radar keeps
 - Run `hook_score` on the hook and caption before saving; rewrite anything under 6. For reels, hand the editor its `first3Seconds` checklist.
 - Save every finished piece with `draft_save` (title, caption, media, first comment).
 
+### 3b. The trial reel machine (B-roll reels from Drive)
+Text-on-B-roll reels, tested as Trial Reels before followers see them. Run it whenever the user asks for trial reels, B-roll reels, or "make reels from the Drive footage", and offer it in the weekly plan.
+1. **Footage.** Use the Google Drive connector to list video files (`mimeType contains 'video/'`) in the B-roll folders: "B ROLLS - For Reels and Videos MIINDTRAA MOOTION AI" and its subfolders, "B rolls general", the monthly "B rolls" folders, Goa, Jaipur and Deepak B-roll folders. Hooks to start from: the "Clickbait hooks for B rolls" doc. Files must be shared "Anyone with the link" for the server to read them; if a download fails with "returned a web page", ask the user before changing sharing. Check `broll_usage` and prefer clips used least.
+2. **Idea.** One idea per batch: a client story, a sign, a myth, a relatable moment. Write 2 to 3 on-screen hooks (6 to 14 words, scroll-stopping, one idea, in Amaey's voice; `hook_score` each, keep 8+) and one caption: the story in short lines, the comment keyword line, 5 to 8 search phrases. Keyword must match a live SuperProfile or autoreply keyword.
+3. **Music.** `audio_search` with a mood ("calm piano", "emotional", "lofi", "hindi soft"), or pass `music_query` to the batch so each variant gets a different track.
+4. **Make.** `trial_batch_create` with `hooks`, `caption`, `clip_pool` (10 to 30 links), `clips_per_reel` 2 to 4, `variants` 3, `seconds` 7 to 10, `keyword`, `text_style` "box". It renders every variant and saves each as a draft Trial Reel.
+5. **Approve.** Show every variant: cover, hook, music, and the caption once. Nothing posts before a clear yes.
+6. **Book.** `trial_batch_schedule` with `run_at: "best"` and `spacing_hours` 24 (or what the user asks). Graduation defaults to automatic (`SS_PERFORMANCE`); use `MANUAL` when the user wants to choose.
+7. **Read.** 48 to 72 hours after the last variant is live, `trial_report`. Tell the user the winner and why (views, shares, saves, watch time), then build the next batch on the winner's hook shape and music mood with fresh footage.
+For one-off B-roll reels outside a batch: `render_broll_reel`, then `draft_save` or `schedule_post` with `trial_reel` and `music_id`.
+
 ### 4. Approve and book
 - Show each draft: cover or slide 1, caption, first comment, the time it would go out.
-- On a clear yes: `schedule_post` with `run_at: "best"` (books the next best day and hour from real results), or a time the user gives. Add `also_facebook: true` for reels and carousels unless told otherwise. Use `trial_reel` for experiments aimed at non-followers. Set `ai_generated: true` when a face or voice is AI-made.
+- On a clear yes: `schedule_post` with `run_at: "best"` (books the next best day and hour from real results), or a time the user gives. Add `also_facebook: true` for reels and carousels unless told otherwise. Use `trial_reel` for experiments aimed at non-followers, and `music_id` (from `audio_search`) to attach Instagram music to a reel. Set `ai_generated: true` when a face or voice is AI-made.
 - Never post or schedule without that yes. Instagram posts cannot be deleted through the API.
 
 ### 5. Leads

@@ -221,6 +221,12 @@ export function startMock(port = 0, host = "127.0.0.1", publicBase = "") {
     r.json({ id: "IG1", username: "miindtraa", followers_count: 5000 });
   });
 
+  // Instagram Audio API
+  app.get(`${V}/ig_audio`, (q, r) => {
+    if (q.query.user_id !== "IG1" || !q.query.audio_type) return r.status(400).json({ error: { message: "bad audio query", code: 100 } });
+    r.json({ audio: [1, 2, 3].map((i) => ({ audio_id: `AUD${i}`, title: `${q.query.search_query || "Trending"} ${i}`, display_artist: "Artist", duration_in_ms: 120000, audio_type: q.query.audio_type })) });
+  });
+
   // Test media files (e.g. a reel with speech) from MOCK_FILES_DIR
   app.get("/files/:name", (q, r, next) => {
     const dir = process.env.MOCK_FILES_DIR;

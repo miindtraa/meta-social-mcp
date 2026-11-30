@@ -4,6 +4,11 @@
 #   sudo bash /opt/meta-social-mcp/deploy/update.sh --force
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# The hourly cron runs as the login user, but the checkout belongs to root on most installs.
+# Without write access git fetch fails quietly and the server never updates, so re-run as root.
+if [[ $EUID -ne 0 && ! -w .git ]]; then
+  exec sudo -n bash "$PWD/deploy/update.sh" "$@"
+fi
 SUDO=""; [[ $EUID -ne 0 ]] && SUDO="sudo"
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$PATH"
 log() { echo "$(date -Is) $*"; }

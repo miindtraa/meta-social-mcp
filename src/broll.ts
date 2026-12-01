@@ -12,7 +12,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { config } from "./config.js";
 import { newId, db, save } from "./store.js";
-import { readBytes, isUrl } from "./media.js";
+import { readBytes, isUrl, directUrl } from "./media.js";
 import { run, duration, queueRender, publishRendered, type RenderJob } from "./reel.js";
 
 export interface BrollClip {
@@ -182,6 +182,79 @@ async function textCards(s: BrollSpec, texts: string[], dir: string) {
   }
 }
 
+/**
+ * Footage cache. Raw phone clips are often 4K HEVC and 50-250 MB; reading them into memory and
+ * decoding 4K on a small server is what stalls renders. Each clip is streamed to disk once,
+ * turned into a light 1080x1920 30 fps H.264 proxy (first PROXY_SECONDS only, centre-cropped the
+ * same way the render crops), and the proxy is reused by every later reel.
+ */
+const PROXY_SECONDS = 30;
+const DOWNLOAD_TIMEOUT_MS = Number(process.env.FOOTAGE_DOWNLOAD_TIMEOUT_MS) || 6 * 60e3;
+
+function footageDir() {
+  const d = path.join(config.dataDir, "footage");
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+}
+
+async function streamToFile(url: string, file: string, source: string) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), DOWNLOAD_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { redirect: "follow", signal: ctl.signal });
+    if (!res.ok || !res.body) throw new Error(`Could not download ${source} (HTTP ${res.status})`);
+    const ct = res.headers.get("content-type") || "";
+    if (ct.includes("text/html")) {
+      throw new Error(`${source} returned a web page, not a file. Make the file public ("Anyone with the link") or use a direct link.`);
+    }
+    const { Readable } = await import("node:stream");
+    const { pipeline } = await import("node:stream/promises");
+    await pipeline(Readable.fromWeb(res.body as any), fs.createWriteStream(file));
+    return ct;
+  } catch (e: any) {
+    fs.rmSync(file, { force: true });
+    if (e?.name === "AbortError") throw new Error(`Download of ${source} took longer than ${Math.round(DOWNLOAD_TIMEOUT_MS / 60e3)} min.`);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Cached, render-ready proxy of a footage link. Returns the proxy path (never deleted by a render). */
+export async function footageProxy(source: string): Promise<string> {
+  const key = crypto.createHash("sha1").update(source).digest("hex").slice(0, 20);
+  const dir = footageDir();
+  const proxy = path.join(dir, `${key}.mp4`);
+  if (fs.existsSync(proxy) && fs.statSync(proxy).size > 0) return proxy;
+  const raw = path.join(dir, `${key}.raw`);
+  try {
+    if (isUrl(source)) {
+      await streamToFile(directUrl(source).url, raw, source);
+    } else {
+      fs.writeFileSync(raw, (await readBytes(source)).bytes);
+    }
+    await run(
+      "ffmpeg",
+      [
+        "-y", "-loglevel", "error", "-t", String(PROXY_SECONDS), "-i", raw,
+        "-vf", `scale=${W}:${H}:force_original_aspect_ratio=increase:flags=fast_bilinear,crop=${W}:${H},setsar=1,fps=${FPS},format=yuv420p`,
+        "-map", "0:v:0", "-map", "0:a:0?",
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-threads", "2",
+        "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", proxy + ".tmp.mp4",
+      ],
+      undefined,
+      15 * 60e3,
+    );
+    fs.renameSync(proxy + ".tmp.mp4", proxy);
+    return proxy;
+  } catch (e) {
+    fs.rmSync(proxy + ".tmp.mp4", { force: true });
+    throw e;
+  } finally {
+    fs.rmSync(raw, { force: true });
+  }
+}
+
 async function download(source: string, dir: string, name: string) {
   const f = await readBytes(source);
   if (isUrl(source) && !/^video\/|^audio\/|octet-stream/.test(f.mime) && !/\.(mp4|mov|m4v|webm|mp3|m4a|wav|aac)$/i.test(f.filename)) {
@@ -267,7 +340,7 @@ async function renderBroll(job: RenderJob, s: BrollSpec) {
     // 1. Footage
     const files: string[] = [];
     for (let i = 0; i < s.clips.length; i++) {
-      files.push(await download(s.clips[i].source, dir, `clip${i}`));
+      files.push(await footageProxy(s.clips[i].source));
       job.progress = Math.round(((i + 1) / s.clips.length) * 30);
     }
     const lens = await Promise.all(files.map(duration));
@@ -406,7 +479,7 @@ async function renderBroll(job: RenderJob, s: BrollSpec) {
     job.status = "done";
     job.progress = 100;
     markClipsUsed(s.clips.map((c) => c.source), job.id);
-    for (const c of files) fs.rmSync(c, { force: true }); // keep the server's disk small
+    // Footage proxies stay in data/footage so the next reel with the same clip renders fast.
   } catch (e: any) {
     job.status = "failed";
     job.error = e.message;

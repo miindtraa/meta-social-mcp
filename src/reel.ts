@@ -47,15 +47,29 @@ const FPS = 30;
 
 // ---------- helpers ----------
 
-export function run(cmd: string, args: string[], input?: (stdin: NodeJS.WritableStream) => Promise<void>) {
+// One stuck ffmpeg must never freeze the one-at-a-time render queue: every step gets a deadline.
+const STEP_TIMEOUT_MS = Number(process.env.RENDER_STEP_TIMEOUT_MS) || 10 * 60e3;
+
+export function run(cmd: string, args: string[], input?: (stdin: NodeJS.WritableStream) => Promise<void>, timeoutMs = STEP_TIMEOUT_MS) {
   return new Promise<string>((resolve, reject) => {
     const p = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"] });
     let out = "";
     let err = "";
+    const timer = setTimeout(() => {
+      p.kill("SIGKILL");
+      reject(new Error(`${cmd} timed out after ${Math.round(timeoutMs / 1000)} s`));
+    }, timeoutMs);
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (err = (err + d).slice(-4000)));
-    p.on("error", (e) => reject(new Error(`${cmd} not available: ${e.message}`)));
-    p.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error(`${cmd} failed (${code}): ${err.slice(-800)}`))));
+    p.on("error", (e) => {
+      clearTimeout(timer);
+      reject(new Error(`${cmd} not available: ${e.message}`));
+    });
+    p.on("close", (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve(out);
+      else reject(new Error(`${cmd} failed (${code}): ${err.slice(-800)}`));
+    });
     if (input) input(p.stdin).then(() => p.stdin.end(), (e) => { p.kill(); reject(e); });
     else p.stdin.end();
   });

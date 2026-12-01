@@ -106,6 +106,7 @@ await test("publish REEL from local mp4 via resumable upload + cross-post to Fac
   assert.equal(create.body.collaborators, '["friend"]');
   assert.equal(create.body.is_ai_generated, "true");
   assert.equal(create.body.trial_params, '{"graduation_strategy":"MANUAL"}');
+  assert.equal(create.body.share_to_feed, undefined, "trial reels must not send share_to_feed");
   const uploads = mock.calls.slice(before).filter((c) => c.path.startsWith("/rupload/"));
   assert.equal(uploads.length, 2, "IG + FB uploads");
   assert.equal(json.facebook.platform, "facebook");
@@ -421,6 +422,14 @@ await test("ig_publish attaches music with audio_configuration", async () => {
   const create = callsTo(/\/IG1\/media$/).at(-1);
   assert.deepEqual(JSON.parse(create.body.audio_configuration), { audio_id: "AUD2", audio_volume: 70 });
   assert.equal(create.body.trial_params, '{"graduation_strategy":"SS_PERFORMANCE"}');
+  assert.equal(create.body.share_to_feed, undefined);
+});
+
+await test("normal reels still send share_to_feed", async () => {
+  await call("ig_publish", { type: "reel", media: [mp4], caption: "Normal reel" });
+  const create = callsTo(/\/IG1\/media$/).at(-1);
+  assert.equal(create.body.share_to_feed, "true");
+  assert.equal(create.body.trial_params, undefined);
 });
 
 await test("render_broll_reel cuts clips into a 9:16 reel with text", async () => {

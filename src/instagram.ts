@@ -105,7 +105,7 @@ function commonParams(spec: PostSpec, o: Opt, kind: "feed" | "reel" | "story") {
 }
 
 export type PublishResult =
-  | { status: "published"; platform: "instagram"; mediaId: string; permalink?: string; firstCommentId?: string; facebook?: unknown }
+  | { status: "published"; platform: "instagram"; mediaId: string; permalink?: string; firstCommentId?: string; facebook?: unknown; trialCheck?: { ok?: boolean; held?: string[]; note: string } }
   | { status: "processing"; platform: "instagram"; containerId: string; note: string };
 
 export async function igPublish(spec: PostSpec, ctx: { scheduleId?: string; draftId?: string } = {}): Promise<PublishResult> {
@@ -123,7 +123,9 @@ export async function igPublish(spec: PostSpec, ctx: { scheduleId?: string; draf
     const p: Record<string, unknown> = {
       ...commonParams(spec, o, "reel"),
       media_type: "REELS",
-      share_to_feed: o.shareToFeed ?? true,
+      // Trial reels: leave share_to_feed out. When it is sent, Instagram accepts trial_params
+      // without an error but posts the reel to the grid as a normal reel (seen 1 Dec 2026).
+      share_to_feed: o.trialReel ? undefined : (o.shareToFeed ?? true),
       cover_url: o.coverUrl ? await publicImageUrl(o.coverUrl, acc) : undefined,
       thumb_offset: o.thumbOffsetMs,
       audio_name: o.audioName,
@@ -217,7 +219,40 @@ export async function finishPublish(acc: Account & { igId: string }, containerId
     }
   }
   logActivity("publish", `instagram ${spec.type} ${mediaId} ${permalink || ""}`);
-  return { status: "published", platform: "instagram", mediaId, permalink, firstCommentId, facebook };
+  const trialCheck = await checkTrialReel(acc, mediaId, spec);
+  return { status: "published", platform: "instagram", mediaId, permalink, firstCommentId, facebook, ...(trialCheck ? { trialCheck } : {}) };
+}
+
+/**
+ * After a trial reel publishes, read it back. A real trial reel is not shared to followers'
+ * feed. If Instagram put it out as a normal reel, log it loudly and hold every other
+ * scheduled trial reel so the rest of the batch cannot land on the grid too.
+ */
+async function checkTrialReel(acc: Account & { igId: string }, mediaId: string, spec: PostSpec) {
+  const o = (spec.options || {}) as Opt;
+  if (spec.type !== "reel" || !o.trialReel) return undefined;
+  let shared: boolean | undefined;
+  try {
+    shared = (await graphGet(mediaId, { fields: "is_shared_to_feed" }, acc.pageToken)).is_shared_to_feed;
+  } catch {
+    return { ok: undefined, note: "Could not read the reel back to confirm it went out as a trial. Check it in the app." };
+  }
+  if (shared !== true) return { ok: true, note: "Instagram reports the reel is not shared to feed (trial)." };
+  const held: string[] = [];
+  for (const s of db().schedule) {
+    const so = (s.spec.options || {}) as Opt;
+    if (s.status === "scheduled" && s.spec.platform === "instagram" && so.trialReel) {
+      s.status = "cancelled";
+      s.lastError = `Held: trial reel ${mediaId} went out as a normal reel. Fix before re-scheduling.`;
+      held.push(s.id);
+    }
+  }
+  save();
+  logActivity(
+    "trial_failed",
+    `instagram reel ${mediaId} was published as a NORMAL reel, not a trial. Held ${held.length} scheduled trial reel(s): ${held.join(", ") || "none"}`,
+  );
+  return { ok: false, held, note: "Instagram published this as a normal reel, not a trial. Other scheduled trial reels were held." };
 }
 
 export async function igPublishingLimit(account?: string) {

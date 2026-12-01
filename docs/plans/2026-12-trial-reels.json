@@ -1,0 +1,615 @@
+{
+ "month": "2026-12",
+ "account": "@miindtraa",
+ "slots_utc": {
+  "1": "09:35 (15:05 IST)",
+  "2": "12:10 (17:40 IST)"
+ },
+ "rules": {
+  "variants": 4,
+  "clips_per_reel": 2,
+  "seconds": 9,
+  "text_style": "box",
+  "graduation": "SS_PERFORMANCE",
+  "spacing_hours": 24,
+  "keywords_live": {
+   "MORNING": "SuperProfile all-posts comment automation 6b0e525d8e6ff0000722eedd (follow gate)",
+   "RITUAL": "SuperProfile all-posts comment automation 6b0edcba6b917f000732947f (follow gate)"
+  },
+  "dec_30_31": "4 reels (2 per slot) remixing the best hook shape of the month from trial_report"
+ },
+ "batches": [
+  {
+   "key": "B01",
+   "slot": 1,
+   "name": "Dec: Good child guilt",
+   "keyword": "MORNING",
+   "music": "hindi acoustic soft",
+   "hooks": [
+    "\"I'm in my 30s and still feel **GUILTY** saying NO to my parents\" 😔",
+    "Everyone calls me the \"GOOD\" child. Nobody asks what it **COSTS** me 😔",
+    "\"Years of being the ideal child made me a **STRANGER** to myself\" 😔",
+    "\"Log kya kahenge\" decided every choice of my life. Not **ANYMORE** 🙂"
+   ],
+   "lines": [
+    "It's not your personality. It's a pattern your body learned early.",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "Being the \"good child\" looks like a compliment from outside.\n\nInside it feels like this. You say yes before you even check how you feel. A simple no makes your heart race. You carry guilt for wanting something different from what your family planned.\n\nThis is not a character flaw. When a child learns that love comes with approval, the nervous system starts treating disapproval as danger. Twenty, thirty years later, the body still runs that old rule.\n\nYou can't think your way out of it. The body has to feel safe enough to say no. That is the work we do in every NQH session: regulate first, then rewire the pattern.\n\nMany people in our sessions tell us the first small no felt scary. Then it felt like breathing again.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(good child syndrome, people pleasing, guilt, indian parents, saying no, boundaries, inner child healing, nervous system)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1WP8-GvJ5tXPsJPArzVl9Zhc8aI4vRFOv/view",
+    "https://drive.google.com/file/d/1cfCDQzdik1AUBwWPeK9nz4OAHBt9dy59/view",
+    "https://drive.google.com/file/d/1TREieHVeiMKcsThsr0p9Vso9nXYhZPip/view",
+    "https://drive.google.com/file/d/13nJIdimTfdV2GR-CpMv-o-HXOpn1Hs96/view",
+    "https://drive.google.com/file/d/1AGWdu9tchVaqYgdGSx9niyVH9L81W6R5/view",
+    "https://drive.google.com/file/d/1Jk7OWVhYCV6_LGozJQDHK4pvKvNqEHfG/view",
+    "https://drive.google.com/file/d/1a9Zn5t1jKWzy-3TBq5xpPbJ8TKPioE74/view",
+    "https://drive.google.com/file/d/1aICQhNTAFAaTVWBG_qRHxPdpbCCwITIQ/view",
+    "https://drive.google.com/file/d/1nlI2aZ1OFNZT3tvUun_4jW3dYOArmK2q/view",
+    "https://drive.google.com/file/d/1ojiQxWn99Ymgy-2eG4TwcO5dvFvQEMMc/view",
+    "https://drive.google.com/file/d/1wbCvukAS2EldzCl3ex7tDmk_TWDEqVtS/view",
+    "https://drive.google.com/file/d/1WIIoWiYzjTmQU52lmZgBYrqFlHT5NUXa/view",
+    "https://drive.google.com/file/d/1hg2gUWqsXPIdWsCV6G5IvLWrZq5VLyZQ/view",
+    "https://drive.google.com/file/d/1uGMO2JXXDVdQsNvRPRnAeu2AiJOZVJxI/view",
+    "https://drive.google.com/file/d/11Q8QOIZbpkr6OANQCLAhEct-i22ITL5u/view",
+    "https://drive.google.com/file/d/1sCpGWjpHtOYKzgzT3VNsvAJpFfc0qXaZ/view",
+    "https://drive.google.com/file/d/192Zq1nZHac_RdD0l2wQOIyY4KJfGlT-7/view",
+    "https://drive.google.com/file/d/1QTfWELKszBBzVWQf6yR_V5wmysLRU7FL/view",
+    "https://drive.google.com/file/d/1NFoXSC32Wre30wwRrzWREEqaYbBWpVqO/view"
+   ],
+   "start": "2026-12-02T09:35:00Z"
+  },
+  {
+   "key": "B02",
+   "slot": 2,
+   "name": "Dec: Tapping looks weird",
+   "keyword": "MORNING",
+   "music": "lofi chill",
+   "hooks": [
+    "I agree tapping your face looks **WEIRD**. But my overthinking finally went quiet 🤣",
+    "Sab hasenge, but this 2-minute tapping calms my mind **FASTER** than any advice 🤣",
+    "It looks silly. But my **BODY** understood this before my mind did 🙂",
+    "\"I laughed at tapping too. Then I tried it on my **WORST** overthinking night\" 😮‍💨"
+   ],
+   "lines": [
+    "Backed by neuroscience, not magic 🧠",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "Yes, a few of you asked in the comments: is this EFT?\n\nIt's tapping, and we use a version of it inside our NQH sessions.\n\nHere's why something this simple works for so many people. When your mind is spinning, your body is in alert mode. Talking yourself out of it rarely works because the alarm is not in your logic. Gentle, rhythmic tapping on specific points while you breathe slower gives your nervous system a signal it understands: you are safe right now.\n\nOnce the body settles, the thoughts slow down on their own.\n\nIt looks weird. It feels weird the first time. And then you notice your shoulders have dropped.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(tapping, EFT, overthinking, anxiety relief, nervous system regulation, calm mind, healing techniques, mindfulness india)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/16_i-GJpBIUn_aN4XTgrcGFnABUq5Pd0b/view",
+    "https://drive.google.com/file/d/1u2ElJDXqd1hqGXt61Zx1pJtGZuwM2teM/view",
+    "https://drive.google.com/file/d/1Jihfxrj3TRxj6wzfx0XzYtER1uXYT8XV/view",
+    "https://drive.google.com/file/d/1GQqBgQ6Gc4bGkq2XvoEGVnDErXSPXKwn/view",
+    "https://drive.google.com/file/d/1T_jCZrTkPt4QiL1O936hiKU_5KNGaAUl/view",
+    "https://drive.google.com/file/d/1EiFUMkd2S-DdtAkYDjjX71OJRcxrh36z/view",
+    "https://drive.google.com/file/d/1TklBkW2uokAN1AFa1fcBNCewfgeg7MTJ/view",
+    "https://drive.google.com/file/d/1KRohDIkoFmPAprJL8u8odY_ocJ2A770h/view",
+    "https://drive.google.com/file/d/1LTt8DTzIdToz8icmBxIqKQuZ6giXrmkj/view",
+    "https://drive.google.com/file/d/1ZJaFJG0JI0Ctkb6uTkXChH2PQOnbPPZv/view",
+    "https://drive.google.com/file/d/1eIe-QGJN6DP0ns5CRUdxA7kZEts1D65E/view",
+    "https://drive.google.com/file/d/1F2lw9MZfSKc5C9Wu-k5Lqllsm-sh92Dw/view"
+   ],
+   "start": "2026-12-02T12:10:00Z"
+  },
+  {
+   "key": "B03",
+   "slot": 1,
+   "name": "Dec: Patterns not normal",
+   "keyword": "MORNING",
+   "music": "emotional piano",
+   "hooks": [
+    "\"I wish someone told me **EARLIER** that these behaviour patterns are NOT normal\" 😔",
+    "Overthinking every text. Saying sorry for everything. I thought it was my **PERSONALITY** 😔",
+    "\"I thought being always on alert was normal. It was my body in **SURVIVAL** mode\" 😔",
+    "Nobody told me that replaying conversations at night is a **NERVOUS SYSTEM** pattern 😔"
+   ],
+   "lines": [
+    "Backed by neuroscience 🧠",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "Some patterns feel so normal that we never question them.\n\nReading every message five times before sending it. Apologising when someone else bumps into you. Feeling tired after a full night's sleep. Getting anxious when things are going well.\n\nThese are not random quirks. They are what a nervous system does when it learned, a long time ago, that it had to stay on guard to stay safe.\n\nThe good news from neuroscience is that the brain keeps changing through life. Patterns that were learned can be gently unlearned, with practice and repetition, starting with the body.\n\nThat's what we practise every Wednesday morning.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(overthinking, behaviour patterns, people pleasing, survival mode, nervous system dysregulation, emotional healing, neuroscience, self awareness)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1g7Q4dij9LFwGLovrW1qmX0NTE3HQFHa4/view",
+    "https://drive.google.com/file/d/16fc5yC6RzDc7_DBo4glm73-pcj6qIu9u/view",
+    "https://drive.google.com/file/d/1VPNZfHqqwfVTXhuFFECImTK7cSqmqn7I/view",
+    "https://drive.google.com/file/d/1jI-GLtQZ0r0bSek7qgaW0JzZFQxauPeL/view",
+    "https://drive.google.com/file/d/1JXhVGCzJPBlkVdTupOA-mQArfD8F3klG/view",
+    "https://drive.google.com/file/d/11RQd3dTU5AT9BzkvQVNuDyoDsUYDLKWS/view",
+    "https://drive.google.com/file/d/1f-lRheV5dTScaaaIVRp-3GvD0gZaeEFj/view",
+    "https://drive.google.com/file/d/1EkIokO93dcmQzDLLewUniPCbX4GJOdrG/view",
+    "https://drive.google.com/file/d/1cOTTTrI828mqUOmhEHfJa6RJ3hPRb__w/view",
+    "https://drive.google.com/file/d/1cxeh5soS7mGkIeC94cXcyLfpOhJg2G_i/view",
+    "https://drive.google.com/file/d/148n-Ms5utZo_9zts6WuiADBj3I4SQaiZ/view",
+    "https://drive.google.com/file/d/13nJIdimTfdV2GR-CpMv-o-HXOpn1Hs96/view",
+    "https://drive.google.com/file/d/1FSkYxcQAl0yvW-N9k97Jyfiyll4Omqmh/view",
+    "https://drive.google.com/file/d/1glnoV6JXPlhOXBiJJEfvqIslErhwgaVe/view",
+    "https://drive.google.com/file/d/1ZJaFJG0JI0Ctkb6uTkXChH2PQOnbPPZv/view",
+    "https://drive.google.com/file/d/1lu37vs4N13kUSC1ioAhrYdDegM2uk21D/view",
+    "https://drive.google.com/file/d/1u5PmtUMKbBjfB-brADfzQak9tKU46U8D/view",
+    "https://drive.google.com/file/d/1ap2WkH3bTrpewPUDmoDWFe49Rt3kJBMb/view",
+    "https://drive.google.com/file/d/1VxqJPA1OYkr0Mjaj-M_LGRd3SgFKLJEc/view",
+    "https://drive.google.com/file/d/1JvWMm0FyD7iROxudADXGMoF4Fu9qIEhp/view",
+    "https://drive.google.com/file/d/10pL6ZTIH2T6kJbMv7d0ZzzrolderquYH/view",
+    "https://drive.google.com/file/d/1aICQhNTAFAaTVWBG_qRHxPdpbCCwITIQ/view",
+    "https://drive.google.com/file/d/1wbCvukAS2EldzCl3ex7tDmk_TWDEqVtS/view",
+    "https://drive.google.com/file/d/1WIIoWiYzjTmQU52lmZgBYrqFlHT5NUXa/view",
+    "https://drive.google.com/file/d/1NFoXSC32Wre30wwRrzWREEqaYbBWpVqO/view"
+   ],
+   "start": "2026-12-06T09:35:00Z"
+  },
+  {
+   "key": "B04",
+   "slot": 2,
+   "name": "Dec: Money felt unsafe",
+   "keyword": "RITUAL",
+   "music": "calm acoustic",
+   "hooks": [
+    "I agree these techniques sound **WEIRD**. But money finally stopped feeling scary 🤣",
+    "\"Bay leaf burn kiya, wish 100 baar likhi. Money still felt **UNSAFE**\" 😔",
+    "\"Manifestation never worked for me until I stopped **FAKING** the feeling\" 😮‍💨",
+    "\"My money blocks weren't in my mindset. They were in my **NERVOUS SYSTEM**\" 🧠"
+   ],
+   "lines": [
+    "30 minutes before bed. Every single night.",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "I agree these techniques can sound weird. But years of money beliefs don't leave just because you understand them. Your nervous system has to feel safe around money first.\n\nI tried everything for manifestation. Bay leaf burn karna, apni wish baar baar likhna, all of it. Nothing made my body feel safe.\n\nWhat changed was working with my nervous system, my emotions and my energy together, and blocking one MONEY HOUR in my calendar every night. 30 minutes before bed, same time every day.\n\nI wasn't faking a feeling anymore. I was taking aligned action, and this time my body was with me.\n\nThe people who practise it consistently tell us money feels lighter to think about. Results vary, consistency matters.\n\nWant the 2-Step Money Ritual we use? Comment \"RITUAL\" and we'll send it to your DM ⬇️\n.\n.\n(money manifestation, money blocks, money mindset, nervous system, abundance, manifest money, money healing, money ritual)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1J3xjNnVVI-rwgLsak-VtFpjzbCgKn6Ay/view",
+    "https://drive.google.com/file/d/1dbMuMaNvWZMtUOcgdv27lCJ6ijc8ps1c/view",
+    "https://drive.google.com/file/d/1hJ8WVcQvLflrqOAewlIiqBKChz5KeBab/view",
+    "https://drive.google.com/file/d/13JwIUckx_X5XeY8B_BHirZD-y6JpYMj5/view",
+    "https://drive.google.com/file/d/1I6FebVA7LGr03K3SfsCaXKN98FKInlrS/view",
+    "https://drive.google.com/file/d/1IaJe2jzLI7bl6lWpYi0X-r8BC-MVMEse/view",
+    "https://drive.google.com/file/d/16Kdi3cvyx7FLBrE0aPSKVuQ5cNx0Bpfm/view",
+    "https://drive.google.com/file/d/1fPjwK1K-QGax6sFecOdTYp0gxnh-0B8p/view",
+    "https://drive.google.com/file/d/148n-Ms5utZo_9zts6WuiADBj3I4SQaiZ/view",
+    "https://drive.google.com/file/d/1W8n0-Eti71m-NJ70F6rA_sw1vaVc6qvo/view",
+    "https://drive.google.com/file/d/1glnoV6JXPlhOXBiJJEfvqIslErhwgaVe/view",
+    "https://drive.google.com/file/d/1eDb9qWHSG8qHctE9hLz5VTFL-HEhdcVz/view",
+    "https://drive.google.com/file/d/1nlI2aZ1OFNZT3tvUun_4jW3dYOArmK2q/view",
+    "https://drive.google.com/file/d/1qki25Pl4jONQQZixHHmpa5qPbm4OLtEF/view",
+    "https://drive.google.com/file/d/1SqUKr2vtSKWrCDUx6aVEryhBMyGeQiux/view",
+    "https://drive.google.com/file/d/1mpHKQibC4WSZGchDgirIUld9Yh6uz_D2/view",
+    "https://drive.google.com/file/d/1mqcOVglGOf06mf4NleHvzkMf-aIRS4ak/view"
+   ],
+   "start": "2026-12-06T12:10:00Z"
+  },
+  {
+   "key": "B05",
+   "slot": 1,
+   "name": "Dec: Night overthinking",
+   "keyword": "MORNING",
+   "music": "soft piano night",
+   "hooks": [
+    "2 AM and my brain is still **REPLAYING** a conversation from 2019 🤣",
+    "\"My body is in bed. My mind is still in tomorrow's **MEETING**\" 😮‍💨",
+    "\"Why did I say that?\" plays on **LOOP** every night before I sleep 😔",
+    "\"I tried every sleep app. My mind needed my **BODY** to feel safe first\" 🙂"
+   ],
+   "lines": [
+    "Logic doesn't switch it off. Safety does.",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "Every conversation from the day, replayed. Every \"what if\" about tomorrow, rehearsed. You lie in bed tired and still wide awake.\n\nA mind that races at night usually belongs to a body that never got the signal that the day is over. You can't argue with it, because the alarm isn't in your logic.\n\nWhat helps is starting with the body. A slow breath in for 4, hold for 4, out for 8. Attention on your feet. Then the thoughts.\n\nIt sounds too simple. Try it tonight and notice what happens by the third round.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(overthinking at night, racing thoughts, can't sleep, how to stop overthinking, 4-4-8 breathing, nervous system regulation, sleep, calm)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1GQqBgQ6Gc4bGkq2XvoEGVnDErXSPXKwn/view",
+    "https://drive.google.com/file/d/1xIX71w8FjnwtcAdJOblP_QZruUpH6Ofh/view",
+    "https://drive.google.com/file/d/1nubUjJLvbGHnwTFxONX-Jz3fa0QTM5B4/view",
+    "https://drive.google.com/file/d/1T_jCZrTkPt4QiL1O936hiKU_5KNGaAUl/view",
+    "https://drive.google.com/file/d/1EiFUMkd2S-DdtAkYDjjX71OJRcxrh36z/view",
+    "https://drive.google.com/file/d/1tgwefIf0s0RQe5vouxD6C9r74bwTbc8_/view",
+    "https://drive.google.com/file/d/1ZJaFJG0JI0Ctkb6uTkXChH2PQOnbPPZv/view",
+    "https://drive.google.com/file/d/19HF3KxD18GCDJJgpS2dCtijaaw1YVzVk/view",
+    "https://drive.google.com/file/d/10pL6ZTIH2T6kJbMv7d0ZzzrolderquYH/view",
+    "https://drive.google.com/file/d/1eIe-QGJN6DP0ns5CRUdxA7kZEts1D65E/view",
+    "https://drive.google.com/file/d/1h04NRJ6LmIB4m992tXJkk5moPu1ecGWH/view",
+    "https://drive.google.com/file/d/1uGMO2JXXDVdQsNvRPRnAeu2AiJOZVJxI/view"
+   ],
+   "start": "2026-12-10T09:35:00Z"
+  },
+  {
+   "key": "B06",
+   "slot": 2,
+   "name": "Dec: Inner child play",
+   "keyword": "MORNING",
+   "music": "happy acoustic",
+   "hooks": [
+    "\"I'm a grown adult. Why do I still feel **GUILTY** having fun?\" 🥹",
+    "\"My inner child still waits for **PERMISSION** to play\" 🥹",
+    "Nobody tells you that healing can look like **THIS** 🥹",
+    "\"My inner child didn't need advice. It needed to feel **SAFE**\" 🥹"
+   ],
+   "lines": [
+    "Full story in caption ⬇️"
+   ],
+   "caption": "Some of us grew up fast.\n\nWe learnt to be responsible, quiet, useful. Play was something you earned after the work was done, and the work was never done.\n\nSo as adults, rest feels lazy and fun feels guilty.\n\nInner child work isn't about blaming anyone. It's about letting the part of you that never got to be carefree finally feel safe enough to play. A swing. A slide. Ten minutes of doing something just because it feels good.\n\nIt's one of the most moving things we see in our sessions: grown adults laughing like kids again.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(inner child healing, inner child, guilt, joy, play, healing journey, self love, emotional healing)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1yqAJw1dNkc_fhzMdca_IgWRlZPFQb7LE/view",
+    "https://drive.google.com/file/d/1YvNhbexLjQL294AS4Wmw6ezRP13WcAHJ/view",
+    "https://drive.google.com/file/d/1581mhv1m6HdbgzsHY3lrBWf1_8KD_4ZY/view",
+    "https://drive.google.com/file/d/1J3xjNnVVI-rwgLsak-VtFpjzbCgKn6Ay/view",
+    "https://drive.google.com/file/d/1SqUKr2vtSKWrCDUx6aVEryhBMyGeQiux/view",
+    "https://drive.google.com/file/d/1hg2gUWqsXPIdWsCV6G5IvLWrZq5VLyZQ/view",
+    "https://drive.google.com/file/d/1icXgtTR7E2KcrpJmr_IXExDvEihxRvpY/view",
+    "https://drive.google.com/file/d/1GykYw26XEwc3QQMUdOhwVDewHwOuSO61/view",
+    "https://drive.google.com/file/d/1QTfWELKszBBzVWQf6yR_V5wmysLRU7FL/view",
+    "https://drive.google.com/file/d/1mqcOVglGOf06mf4NleHvzkMf-aIRS4ak/view",
+    "https://drive.google.com/file/d/1-QoAGdcOtMlRmn6T1AR5Uqg67oCw6L9d/view"
+   ],
+   "start": "2026-12-10T12:10:00Z"
+  },
+  {
+   "key": "B07",
+   "slot": 1,
+   "name": "Dec: Weird morning habits",
+   "keyword": "MORNING",
+   "music": "morning acoustic",
+   "hooks": [
+    "Sab hasenge, but these **WEIRD** morning habits changed how my day feels 🤣",
+    "\"My morning used to start with my phone. Now it starts with my **NERVOUS SYSTEM**\" 🙂",
+    "Morning routines aren't about discipline. Mine is about feeling **SAFE** 🙂",
+    "\"I stopped checking my phone first thing. My anxiety noticed **BEFORE** I did\" 😮‍💨"
+   ],
+   "lines": [
+    "30 minutes. Every Wednesday. Free in December.",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "How your first 30 minutes feel shapes the next 12 hours.\n\nIf you wake up and immediately scroll, your body starts the day in reaction mode. Emails, news, other people's lives, all before you've had a glass of water.\n\nOur mornings look a little weird from outside. Hands on the chest. A few slow breaths with a longer exhale. A minute of gratitude before the phone.\n\nNothing fancy. But the body learns a different first message: you are safe, you can begin.\n\nEvery Wednesday at 7:30 AM IST we do exactly this together, live.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(morning routine, morning habits, healing morning, anxiety, nervous system regulation, mindfulness, morning meditation, self care india)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1GQqBgQ6Gc4bGkq2XvoEGVnDErXSPXKwn/view",
+    "https://drive.google.com/file/d/1TklBkW2uokAN1AFa1fcBNCewfgeg7MTJ/view",
+    "https://drive.google.com/file/d/1KRohDIkoFmPAprJL8u8odY_ocJ2A770h/view",
+    "https://drive.google.com/file/d/1LTt8DTzIdToz8icmBxIqKQuZ6giXrmkj/view",
+    "https://drive.google.com/file/d/13nJIdimTfdV2GR-CpMv-o-HXOpn1Hs96/view",
+    "https://drive.google.com/file/d/1eIe-QGJN6DP0ns5CRUdxA7kZEts1D65E/view",
+    "https://drive.google.com/file/d/1a9Zn5t1jKWzy-3TBq5xpPbJ8TKPioE74/view",
+    "https://drive.google.com/file/d/1aICQhNTAFAaTVWBG_qRHxPdpbCCwITIQ/view",
+    "https://drive.google.com/file/d/1F2lw9MZfSKc5C9Wu-k5Lqllsm-sh92Dw/view",
+    "https://drive.google.com/file/d/1nlI2aZ1OFNZT3tvUun_4jW3dYOArmK2q/view",
+    "https://drive.google.com/file/d/1ojiQxWn99Ymgy-2eG4TwcO5dvFvQEMMc/view",
+    "https://drive.google.com/file/d/1wbCvukAS2EldzCl3ex7tDmk_TWDEqVtS/view",
+    "https://drive.google.com/file/d/1WIIoWiYzjTmQU52lmZgBYrqFlHT5NUXa/view",
+    "https://drive.google.com/file/d/1uGMO2JXXDVdQsNvRPRnAeu2AiJOZVJxI/view",
+    "https://drive.google.com/file/d/1NFoXSC32Wre30wwRrzWREEqaYbBWpVqO/view"
+   ],
+   "start": "2026-12-14T09:35:00Z"
+  },
+  {
+   "key": "B08",
+   "slot": 2,
+   "name": "Dec: Always tired",
+   "keyword": "MORNING",
+   "music": "lofi calm",
+   "hooks": [
+    "\"I sleep 8 hours and still wake up **TIRED**\" 😮‍💨",
+    "\"Holiday pe bhi mera mind **OFFICE** mein tha\" 🤣",
+    "\"I took a break and came back **MORE** tired. Nobody told me why\" 😔",
+    "\"Busy all day, tired all night, and still feel like I did **NOTHING**\" 😔"
+   ],
+   "lines": [
+    "Rest isn't just sleep. Your nervous system needs it too.",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "You can sleep eight hours, take the holiday, switch off the laptop, and still feel drained.\n\nThat's because tiredness isn't only physical. A nervous system that stays on alert all day keeps spending energy even when you're lying down.\n\nThe beach doesn't fix it if your mind is still at the office.\n\nReal rest is when the body gets the message that it can stand down. Slow breathing, a few minutes of stillness, time in nature with your phone away. Small, repeated signals of safety.\n\nThat's what we practise in our Wednesday morning sessions.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(burnout, always tired, fatigue, rest, nervous system, stress relief, work life balance, healing)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1g7Q4dij9LFwGLovrW1qmX0NTE3HQFHa4/view",
+    "https://drive.google.com/file/d/16fc5yC6RzDc7_DBo4glm73-pcj6qIu9u/view",
+    "https://drive.google.com/file/d/16_i-GJpBIUn_aN4XTgrcGFnABUq5Pd0b/view",
+    "https://drive.google.com/file/d/1mTHaDat-_J9t4P4LAVqCG-2iRQs3-OKX/view",
+    "https://drive.google.com/file/d/1jI-GLtQZ0r0bSek7qgaW0JzZFQxauPeL/view",
+    "https://drive.google.com/file/d/1VMogXQVxCP6fGpU5uRFuuRnPGWyhfB-4/view",
+    "https://drive.google.com/file/d/1JXhVGCzJPBlkVdTupOA-mQArfD8F3klG/view",
+    "https://drive.google.com/file/d/1u2ElJDXqd1hqGXt61Zx1pJtGZuwM2teM/view",
+    "https://drive.google.com/file/d/1Jihfxrj3TRxj6wzfx0XzYtER1uXYT8XV/view",
+    "https://drive.google.com/file/d/1J3xjNnVVI-rwgLsak-VtFpjzbCgKn6Ay/view",
+    "https://drive.google.com/file/d/11RQd3dTU5AT9BzkvQVNuDyoDsUYDLKWS/view",
+    "https://drive.google.com/file/d/14pUFP412G3fbF6rvcoffcM8XVTL4G7ux/view",
+    "https://drive.google.com/file/d/1IaJe2jzLI7bl6lWpYi0X-r8BC-MVMEse/view",
+    "https://drive.google.com/file/d/16Kdi3cvyx7FLBrE0aPSKVuQ5cNx0Bpfm/view",
+    "https://drive.google.com/file/d/1EkIokO93dcmQzDLLewUniPCbX4GJOdrG/view",
+    "https://drive.google.com/file/d/1xIX71w8FjnwtcAdJOblP_QZruUpH6Ofh/view",
+    "https://drive.google.com/file/d/1nubUjJLvbGHnwTFxONX-Jz3fa0QTM5B4/view",
+    "https://drive.google.com/file/d/1cOTTTrI828mqUOmhEHfJa6RJ3hPRb__w/view",
+    "https://drive.google.com/file/d/1MX4qbW2C9Fyq-99hJx-FhCvr8537yhye/view",
+    "https://drive.google.com/file/d/12JsqVF9m4UrrXgh1PAs_tjJdpo-4zxCB/view",
+    "https://drive.google.com/file/d/1TklBkW2uokAN1AFa1fcBNCewfgeg7MTJ/view",
+    "https://drive.google.com/file/d/1KRohDIkoFmPAprJL8u8odY_ocJ2A770h/view",
+    "https://drive.google.com/file/d/1LTt8DTzIdToz8icmBxIqKQuZ6giXrmkj/view",
+    "https://drive.google.com/file/d/1glnoV6JXPlhOXBiJJEfvqIslErhwgaVe/view",
+    "https://drive.google.com/file/d/1u5qlgR200f5EKGvCqedX2Ix1H6YvUbpN/view",
+    "https://drive.google.com/file/d/1tgwefIf0s0RQe5vouxD6C9r74bwTbc8_/view",
+    "https://drive.google.com/file/d/18KiHseaJLiyA3fbYeVxN3qExN63Cv4Xo/view",
+    "https://drive.google.com/file/d/1I_9pExJmYtSKdEaUmZnVhiPEpZiSNbzL/view",
+    "https://drive.google.com/file/d/19HF3KxD18GCDJJgpS2dCtijaaw1YVzVk/view",
+    "https://drive.google.com/file/d/1ap2WkH3bTrpewPUDmoDWFe49Rt3kJBMb/view"
+   ],
+   "start": "2026-12-14T12:10:00Z"
+  },
+  {
+   "key": "B09",
+   "slot": 1,
+   "name": "Dec: Cannot say no",
+   "keyword": "MORNING",
+   "music": "hindi acoustic soft",
+   "hooks": [
+    "\"Saying NO still makes my heart **RACE**. Even in my 30s\" 😮‍💨",
+    "\"I'm always available for everyone. Except **MYSELF**\" 😔",
+    "\"Tu toh bahut understanding hai\" is why I could never say **NO** 🙂",
+    "\"I say YES to everyone and then **RESENT** it at night\" 😔"
+   ],
+   "lines": [
+    "People pleasing is a safety strategy, not a personality.",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "If saying no feels like a crisis in your body, you're not weak. You learnt early that keeping people happy kept you safe.\n\nThe heart racing, the long explanations, the guilt afterwards. That's your nervous system running an old rule.\n\nBoundaries don't start with a script. They start with a body that can tolerate someone else being a little disappointed.\n\nStart small. One honest no this week, about something tiny. Breathe slow while you say it. Notice that you are still okay.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(people pleasing, how to say no, boundaries, guilt, overgiving, nervous system, emotional healing, self respect)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1WP8-GvJ5tXPsJPArzVl9Zhc8aI4vRFOv/view",
+    "https://drive.google.com/file/d/1g7Q4dij9LFwGLovrW1qmX0NTE3HQFHa4/view",
+    "https://drive.google.com/file/d/16fc5yC6RzDc7_DBo4glm73-pcj6qIu9u/view",
+    "https://drive.google.com/file/d/1jI-GLtQZ0r0bSek7qgaW0JzZFQxauPeL/view",
+    "https://drive.google.com/file/d/1cfCDQzdik1AUBwWPeK9nz4OAHBt9dy59/view",
+    "https://drive.google.com/file/d/1TREieHVeiMKcsThsr0p9Vso9nXYhZPip/view",
+    "https://drive.google.com/file/d/1cOTTTrI828mqUOmhEHfJa6RJ3hPRb__w/view",
+    "https://drive.google.com/file/d/1MX4qbW2C9Fyq-99hJx-FhCvr8537yhye/view",
+    "https://drive.google.com/file/d/1FSkYxcQAl0yvW-N9k97Jyfiyll4Omqmh/view",
+    "https://drive.google.com/file/d/1glnoV6JXPlhOXBiJJEfvqIslErhwgaVe/view",
+    "https://drive.google.com/file/d/1AGWdu9tchVaqYgdGSx9niyVH9L81W6R5/view",
+    "https://drive.google.com/file/d/1lu37vs4N13kUSC1ioAhrYdDegM2uk21D/view",
+    "https://drive.google.com/file/d/1u5PmtUMKbBjfB-brADfzQak9tKU46U8D/view",
+    "https://drive.google.com/file/d/1JvWMm0FyD7iROxudADXGMoF4Fu9qIEhp/view",
+    "https://drive.google.com/file/d/1qrbjL0yNP_fjQ5j4nyCkn-mnk2GmAHRB/view",
+    "https://drive.google.com/file/d/1Jk7OWVhYCV6_LGozJQDHK4pvKvNqEHfG/view",
+    "https://drive.google.com/file/d/1a9Zn5t1jKWzy-3TBq5xpPbJ8TKPioE74/view",
+    "https://drive.google.com/file/d/1aICQhNTAFAaTVWBG_qRHxPdpbCCwITIQ/view",
+    "https://drive.google.com/file/d/1ojiQxWn99Ymgy-2eG4TwcO5dvFvQEMMc/view",
+    "https://drive.google.com/file/d/10oMnZOChNG3gxOWLWTVfC7TRiWdXn9rg/view",
+    "https://drive.google.com/file/d/1h04NRJ6LmIB4m992tXJkk5moPu1ecGWH/view",
+    "https://drive.google.com/file/d/1wbCvukAS2EldzCl3ex7tDmk_TWDEqVtS/view",
+    "https://drive.google.com/file/d/1WIIoWiYzjTmQU52lmZgBYrqFlHT5NUXa/view",
+    "https://drive.google.com/file/d/1hg2gUWqsXPIdWsCV6G5IvLWrZq5VLyZQ/view",
+    "https://drive.google.com/file/d/1uGMO2JXXDVdQsNvRPRnAeu2AiJOZVJxI/view",
+    "https://drive.google.com/file/d/11Q8QOIZbpkr6OANQCLAhEct-i22ITL5u/view",
+    "https://drive.google.com/file/d/1sCpGWjpHtOYKzgzT3VNsvAJpFfc0qXaZ/view",
+    "https://drive.google.com/file/d/192Zq1nZHac_RdD0l2wQOIyY4KJfGlT-7/view"
+   ],
+   "start": "2026-12-18T09:35:00Z"
+  },
+  {
+   "key": "B10",
+   "slot": 2,
+   "name": "Dec: Different since childhood",
+   "keyword": "MORNING",
+   "music": "emotional piano",
+   "hooks": [
+    "\"I knew I was **DIFFERENT** since childhood. I hid it for years\" 😔",
+    "Some wounds don't look like wounds. They look like being \"too **SENSITIVE**\" 😔",
+    "\"My parents did their best. I still carry things they never **MEANT** to give me\" 😔",
+    "\"I'm the first in my family to talk about **FEELINGS**. It's lonely\" 😔"
+   ],
+   "lines": [
+    "You're not too much. You were never shown how to feel safe.",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "Some of us grew up in homes where feelings weren't discussed. Not because anyone was cruel, but because nobody was taught how.\n\nSo we learnt to hide what felt different. To call ourselves too sensitive. To carry things quietly.\n\nBeing the first in your family to name these patterns can feel lonely. It's also brave.\n\nHealing what you carry doesn't mean blaming your parents. It means giving yourself the safety they couldn't give, because they never had it either.\n\nYou don't have to do this alone. That's why we hold these sessions.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(childhood wounds, highly sensitive person, generational healing, family patterns, emotional healing, inner child, feelings, therapy india)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1g7Q4dij9LFwGLovrW1qmX0NTE3HQFHa4/view",
+    "https://drive.google.com/file/d/16fc5yC6RzDc7_DBo4glm73-pcj6qIu9u/view",
+    "https://drive.google.com/file/d/1VPNZfHqqwfVTXhuFFECImTK7cSqmqn7I/view",
+    "https://drive.google.com/file/d/1jI-GLtQZ0r0bSek7qgaW0JzZFQxauPeL/view",
+    "https://drive.google.com/file/d/1JXhVGCzJPBlkVdTupOA-mQArfD8F3klG/view",
+    "https://drive.google.com/file/d/11RQd3dTU5AT9BzkvQVNuDyoDsUYDLKWS/view",
+    "https://drive.google.com/file/d/1f-lRheV5dTScaaaIVRp-3GvD0gZaeEFj/view",
+    "https://drive.google.com/file/d/1EkIokO93dcmQzDLLewUniPCbX4GJOdrG/view",
+    "https://drive.google.com/file/d/1xIX71w8FjnwtcAdJOblP_QZruUpH6Ofh/view",
+    "https://drive.google.com/file/d/1nubUjJLvbGHnwTFxONX-Jz3fa0QTM5B4/view",
+    "https://drive.google.com/file/d/1cOTTTrI828mqUOmhEHfJa6RJ3hPRb__w/view",
+    "https://drive.google.com/file/d/1cxeh5soS7mGkIeC94cXcyLfpOhJg2G_i/view",
+    "https://drive.google.com/file/d/148n-Ms5utZo_9zts6WuiADBj3I4SQaiZ/view",
+    "https://drive.google.com/file/d/1FSkYxcQAl0yvW-N9k97Jyfiyll4Omqmh/view",
+    "https://drive.google.com/file/d/1tgwefIf0s0RQe5vouxD6C9r74bwTbc8_/view",
+    "https://drive.google.com/file/d/1yEqx1IiWLOuCT08KYb_vzVWCXQ2w6dFs/view",
+    "https://drive.google.com/file/d/19HF3KxD18GCDJJgpS2dCtijaaw1YVzVk/view",
+    "https://drive.google.com/file/d/1lu37vs4N13kUSC1ioAhrYdDegM2uk21D/view",
+    "https://drive.google.com/file/d/1u5PmtUMKbBjfB-brADfzQak9tKU46U8D/view",
+    "https://drive.google.com/file/d/1ap2WkH3bTrpewPUDmoDWFe49Rt3kJBMb/view",
+    "https://drive.google.com/file/d/1JvWMm0FyD7iROxudADXGMoF4Fu9qIEhp/view",
+    "https://drive.google.com/file/d/1aICQhNTAFAaTVWBG_qRHxPdpbCCwITIQ/view",
+    "https://drive.google.com/file/d/1SqUKr2vtSKWrCDUx6aVEryhBMyGeQiux/view",
+    "https://drive.google.com/file/d/1WIIoWiYzjTmQU52lmZgBYrqFlHT5NUXa/view",
+    "https://drive.google.com/file/d/11Q8QOIZbpkr6OANQCLAhEct-i22ITL5u/view"
+   ],
+   "start": "2026-12-18T12:10:00Z"
+  },
+  {
+   "key": "B12",
+   "slot": 1,
+   "name": "Dec: What we do when stressed",
+   "keyword": "MORNING",
+   "music": "lofi chill",
+   "hooks": [
+    "Our friends think we're **WEIRD**. Our nervous system disagrees 🤣",
+    "What two counselling psychologists **ACTUALLY** do when they're stressed 🤣",
+    "We tried 35+ healing modalities. These **2-MINUTE** practices stayed 🙂",
+    "Weird things we do to heal, after learning the **NEUROSCIENCE** of rewiring 🧠"
+   ],
+   "lines": [
+    "The full list is in the caption ⬇️"
+   ],
+   "caption": "Between the two of us we've trained in 35+ healing modalities. Most were beautiful. Very few survived a busy Tuesday.\n\nThese are the ones that did:\n\n1. Tapping on the collarbone while breathing out slowly, when the mind starts spinning.\n2. A 4-4-8 breath before every difficult call.\n3. Hands on the chest and one honest sentence: \"I am safe to feel this.\"\n\nThey look weird. Our friends laugh. But each one sends the nervous system a signal of safety, and that's where real change begins.\n\nNQH™ is science-backed and built on exactly these small, repeatable steps.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(healing techniques, nervous system regulation, stress relief, tapping, breathwork, counselling psychologist, NQH, neuroscience)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1g7Q4dij9LFwGLovrW1qmX0NTE3HQFHa4/view",
+    "https://drive.google.com/file/d/16fc5yC6RzDc7_DBo4glm73-pcj6qIu9u/view",
+    "https://drive.google.com/file/d/16_i-GJpBIUn_aN4XTgrcGFnABUq5Pd0b/view",
+    "https://drive.google.com/file/d/1mTHaDat-_J9t4P4LAVqCG-2iRQs3-OKX/view",
+    "https://drive.google.com/file/d/1jI-GLtQZ0r0bSek7qgaW0JzZFQxauPeL/view",
+    "https://drive.google.com/file/d/1VMogXQVxCP6fGpU5uRFuuRnPGWyhfB-4/view",
+    "https://drive.google.com/file/d/1JXhVGCzJPBlkVdTupOA-mQArfD8F3klG/view",
+    "https://drive.google.com/file/d/1u2ElJDXqd1hqGXt61Zx1pJtGZuwM2teM/view",
+    "https://drive.google.com/file/d/1Jihfxrj3TRxj6wzfx0XzYtER1uXYT8XV/view",
+    "https://drive.google.com/file/d/1J3xjNnVVI-rwgLsak-VtFpjzbCgKn6Ay/view",
+    "https://drive.google.com/file/d/11RQd3dTU5AT9BzkvQVNuDyoDsUYDLKWS/view",
+    "https://drive.google.com/file/d/1GQqBgQ6Gc4bGkq2XvoEGVnDErXSPXKwn/view",
+    "https://drive.google.com/file/d/1wJJm8ZYH3845IyGzp_aR_v93_--BIX5X/view",
+    "https://drive.google.com/file/d/1cOTTTrI828mqUOmhEHfJa6RJ3hPRb__w/view",
+    "https://drive.google.com/file/d/1MX4qbW2C9Fyq-99hJx-FhCvr8537yhye/view",
+    "https://drive.google.com/file/d/12JsqVF9m4UrrXgh1PAs_tjJdpo-4zxCB/view",
+    "https://drive.google.com/file/d/1TklBkW2uokAN1AFa1fcBNCewfgeg7MTJ/view",
+    "https://drive.google.com/file/d/1KRohDIkoFmPAprJL8u8odY_ocJ2A770h/view",
+    "https://drive.google.com/file/d/1LTt8DTzIdToz8icmBxIqKQuZ6giXrmkj/view",
+    "https://drive.google.com/file/d/1qrbjL0yNP_fjQ5j4nyCkn-mnk2GmAHRB/view",
+    "https://drive.google.com/file/d/1eIe-QGJN6DP0ns5CRUdxA7kZEts1D65E/view",
+    "https://drive.google.com/file/d/1sn6BVvuJWPoq7HBxneS7uL5ys2sVitHy/view",
+    "https://drive.google.com/file/d/1F2lw9MZfSKc5C9Wu-k5Lqllsm-sh92Dw/view",
+    "https://drive.google.com/file/d/1bzdfHGUFH2SCGiaZmb_Lu8LRcqgS3xOP/view",
+    "https://drive.google.com/file/d/10oMnZOChNG3gxOWLWTVfC7TRiWdXn9rg/view",
+    "https://drive.google.com/file/d/1SqUKr2vtSKWrCDUx6aVEryhBMyGeQiux/view"
+   ],
+   "start": "2026-12-22T09:35:00Z"
+  },
+  {
+   "key": "B11",
+   "slot": 2,
+   "name": "Dec: Spending guilt",
+   "keyword": "RITUAL",
+   "music": "calm acoustic",
+   "hooks": [
+    "\"I earn well and still feel **GUILTY** spending on myself\" 😔",
+    "\"Spending never felt this **EASY** until I worked on my nervous system\" 🥹",
+    "Middle-class guilt is real. Every purchase felt like a **CRIME** 🤣",
+    "\"Paisa aata hai, tikta nahi. Mine was a **NERVOUS SYSTEM** problem\" 😔"
+   ],
+   "lines": [
+    "Your bank balance and your body's safety are not the same thing.",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "For so many people we work with, even small purchases come with a knot in the stomach.\n\nIt isn't about the amount. It's about what money meant in the house you grew up in. Scarcity, arguments, \"paise ped pe nahi ugte\".\n\nThat message lives in the body, not just the mind. So the income goes up and the guilt stays.\n\nWhat helps is working on how your body responds to money, not just your budget. Ten slow breaths before checking the account. One money hour every night. Letting the body learn that money can be calm.\n\nResults vary, but the people who practise it consistently tell us money feels lighter.\n\nWant the 2-Step Money Ritual we use? Comment \"RITUAL\" and we'll send it to your DM ⬇️\n.\n.\n(money guilt, spending guilt, money mindset, middle class, money blocks, abundance, money healing, nervous system)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1yqAJw1dNkc_fhzMdca_IgWRlZPFQb7LE/view",
+    "https://drive.google.com/file/d/1YvNhbexLjQL294AS4Wmw6ezRP13WcAHJ/view",
+    "https://drive.google.com/file/d/1581mhv1m6HdbgzsHY3lrBWf1_8KD_4ZY/view",
+    "https://drive.google.com/file/d/1VPNZfHqqwfVTXhuFFECImTK7cSqmqn7I/view",
+    "https://drive.google.com/file/d/1IaJe2jzLI7bl6lWpYi0X-r8BC-MVMEse/view",
+    "https://drive.google.com/file/d/16Kdi3cvyx7FLBrE0aPSKVuQ5cNx0Bpfm/view",
+    "https://drive.google.com/file/d/1EkIokO93dcmQzDLLewUniPCbX4GJOdrG/view",
+    "https://drive.google.com/file/d/1xIX71w8FjnwtcAdJOblP_QZruUpH6Ofh/view",
+    "https://drive.google.com/file/d/1nubUjJLvbGHnwTFxONX-Jz3fa0QTM5B4/view",
+    "https://drive.google.com/file/d/1glnoV6JXPlhOXBiJJEfvqIslErhwgaVe/view",
+    "https://drive.google.com/file/d/1u5qlgR200f5EKGvCqedX2Ix1H6YvUbpN/view",
+    "https://drive.google.com/file/d/1tgwefIf0s0RQe5vouxD6C9r74bwTbc8_/view",
+    "https://drive.google.com/file/d/1AGWdu9tchVaqYgdGSx9niyVH9L81W6R5/view",
+    "https://drive.google.com/file/d/1EbivSgP5Z1jmZ1hTwlQ893tQDYuolFOQ/view",
+    "https://drive.google.com/file/d/1tVyHsFquObJlpXrhqwnNc6PhcxI11-Kb/view",
+    "https://drive.google.com/file/d/13PCj-SxsY52tbL8m3EkZvJb9x_VCjiRa/view",
+    "https://drive.google.com/file/d/1I_9pExJmYtSKdEaUmZnVhiPEpZiSNbzL/view",
+    "https://drive.google.com/file/d/19HF3KxD18GCDJJgpS2dCtijaaw1YVzVk/view",
+    "https://drive.google.com/file/d/1eDb9qWHSG8qHctE9hLz5VTFL-HEhdcVz/view",
+    "https://drive.google.com/file/d/1qki25Pl4jONQQZixHHmpa5qPbm4OLtEF/view",
+    "https://drive.google.com/file/d/1A8FY9ybdDmB42CF1cmxJRwMmW-6Gf31a/view",
+    "https://drive.google.com/file/d/1mpHKQibC4WSZGchDgirIUld9Yh6uz_D2/view",
+    "https://drive.google.com/file/d/1mqcOVglGOf06mf4NleHvzkMf-aIRS4ak/view",
+    "https://drive.google.com/file/d/1-QoAGdcOtMlRmn6T1AR5Uqg67oCw6L9d/view"
+   ],
+   "start": "2026-12-22T12:10:00Z"
+  },
+  {
+   "key": "B14",
+   "slot": 1,
+   "name": "Dec: Year-end stuck",
+   "keyword": "MORNING",
+   "music": "emotional acoustic",
+   "hooks": [
+    "December hits different when everyone else seems **AHEAD** in life 😔",
+    "\"Another year ending and I'm still stuck in the same **LOOP**\" 😔",
+    "\"I don't need a resolution. I need to stop **REPEATING** the same year\" 😮‍💨",
+    "2026 taught me my patterns follow me, even on **HOLIDAY** 🤣"
+   ],
+   "lines": [
+    "New year, same nervous system. Unless you work with it.",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "The end of the year has a way of making us count.\n\nWhat we didn't achieve. Who seems ahead. Which patterns came back again.\n\nHere's something kinder to count: how many times this year you noticed the pattern. Noticing is where change starts.\n\nResolutions fail because they ask the mind to override the body. Lasting change goes the other way: a body that feels safe enough to try something new, practised a little every day.\n\nIf you want to start the new year differently, start this Wednesday.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(new year, year end reflection, feeling stuck, comparison, patterns, healing journey, new beginnings, nervous system)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/1yqAJw1dNkc_fhzMdca_IgWRlZPFQb7LE/view",
+    "https://drive.google.com/file/d/1YvNhbexLjQL294AS4Wmw6ezRP13WcAHJ/view",
+    "https://drive.google.com/file/d/1581mhv1m6HdbgzsHY3lrBWf1_8KD_4ZY/view",
+    "https://drive.google.com/file/d/1g7Q4dij9LFwGLovrW1qmX0NTE3HQFHa4/view",
+    "https://drive.google.com/file/d/16fc5yC6RzDc7_DBo4glm73-pcj6qIu9u/view",
+    "https://drive.google.com/file/d/1VPNZfHqqwfVTXhuFFECImTK7cSqmqn7I/view",
+    "https://drive.google.com/file/d/1mTHaDat-_J9t4P4LAVqCG-2iRQs3-OKX/view",
+    "https://drive.google.com/file/d/1VMogXQVxCP6fGpU5uRFuuRnPGWyhfB-4/view",
+    "https://drive.google.com/file/d/1EkIokO93dcmQzDLLewUniPCbX4GJOdrG/view",
+    "https://drive.google.com/file/d/1xIX71w8FjnwtcAdJOblP_QZruUpH6Ofh/view",
+    "https://drive.google.com/file/d/1nubUjJLvbGHnwTFxONX-Jz3fa0QTM5B4/view",
+    "https://drive.google.com/file/d/1MX4qbW2C9Fyq-99hJx-FhCvr8537yhye/view",
+    "https://drive.google.com/file/d/12JsqVF9m4UrrXgh1PAs_tjJdpo-4zxCB/view",
+    "https://drive.google.com/file/d/1u5qlgR200f5EKGvCqedX2Ix1H6YvUbpN/view",
+    "https://drive.google.com/file/d/1tgwefIf0s0RQe5vouxD6C9r74bwTbc8_/view",
+    "https://drive.google.com/file/d/18KiHseaJLiyA3fbYeVxN3qExN63Cv4Xo/view",
+    "https://drive.google.com/file/d/1EbivSgP5Z1jmZ1hTwlQ893tQDYuolFOQ/view",
+    "https://drive.google.com/file/d/1tVyHsFquObJlpXrhqwnNc6PhcxI11-Kb/view",
+    "https://drive.google.com/file/d/13PCj-SxsY52tbL8m3EkZvJb9x_VCjiRa/view",
+    "https://drive.google.com/file/d/1qDc426tV_-sGeP-BLcpkZ25vQZCGwI3Q/view",
+    "https://drive.google.com/file/d/1I_9pExJmYtSKdEaUmZnVhiPEpZiSNbzL/view",
+    "https://drive.google.com/file/d/19HF3KxD18GCDJJgpS2dCtijaaw1YVzVk/view",
+    "https://drive.google.com/file/d/1ap2WkH3bTrpewPUDmoDWFe49Rt3kJBMb/view",
+    "https://drive.google.com/file/d/14z1GDQ4x4WaeDOvfbXXsT6od_9ful3-4/view",
+    "https://drive.google.com/file/d/1JvWMm0FyD7iROxudADXGMoF4Fu9qIEhp/view",
+    "https://drive.google.com/file/d/1qrbjL0yNP_fjQ5j4nyCkn-mnk2GmAHRB/view",
+    "https://drive.google.com/file/d/1_RKlWGFhVisIexfj20tzRZScvvUEGHUw/view",
+    "https://drive.google.com/file/d/1yyiRSitKdYusc5XR-FdJYLbma1Z0rbFz/view",
+    "https://drive.google.com/file/d/1A8FY9ybdDmB42CF1cmxJRwMmW-6Gf31a/view",
+    "https://drive.google.com/file/d/1-QoAGdcOtMlRmn6T1AR5Uqg67oCw6L9d/view"
+   ],
+   "start": "2026-12-26T09:35:00Z"
+  },
+  {
+   "key": "B13",
+   "slot": 2,
+   "name": "Dec: Calm is a body state",
+   "keyword": "MORNING",
+   "music": "calm piano",
+   "hooks": [
+    "\"Just relax\" is the **WORST** advice for a nervous system stuck on alert 🤣",
+    "You can't **THINK** your way out of a feeling your body is holding 🧠",
+    "Calm isn't a mindset. It's a body **STATE** you can practise 🙂",
+    "\"My chest gets **TIGHT** before every important call. My body remembers\" 😮‍💨"
+   ],
+   "lines": [
+    "Backed by neuroscience 🧠",
+    "Full story in caption ⬇️"
+   ],
+   "caption": "Telling a stressed person to relax is like telling a smoke alarm to calm down.\n\nThe alarm isn't in your thoughts. It's in your body: the tight chest, the shallow breath, the clenched jaw.\n\nThat's why positive thinking alone often fails. The body needs its own language. Slow exhales. Feet on the ground. A hand on the chest. Gentle movement.\n\nPractise it when you're fine, so it's there when you're not.\n\nWe practise it together every Wednesday morning.\n\nThis December our Wednesday 7:30 AM IST live healing sessions on Zoom are FREE, with Dr. Amaey and Pankaj. We practise this together, live, for 30 minutes.\n\nComment \"MORNING\" and we'll send you the free access in your DM ⬇️\n.\n.\n(how to calm down, anxiety, stress, nervous system regulation, somatic healing, breathwork, mind body connection, calm)",
+   "clip_pool": [
+    "https://drive.google.com/file/d/16_i-GJpBIUn_aN4XTgrcGFnABUq5Pd0b/view",
+    "https://drive.google.com/file/d/1mTHaDat-_J9t4P4LAVqCG-2iRQs3-OKX/view",
+    "https://drive.google.com/file/d/1u2ElJDXqd1hqGXt61Zx1pJtGZuwM2teM/view",
+    "https://drive.google.com/file/d/1Jihfxrj3TRxj6wzfx0XzYtER1uXYT8XV/view",
+    "https://drive.google.com/file/d/1dbMuMaNvWZMtUOcgdv27lCJ6ijc8ps1c/view",
+    "https://drive.google.com/file/d/1GQqBgQ6Gc4bGkq2XvoEGVnDErXSPXKwn/view",
+    "https://drive.google.com/file/d/1Etw0sg4E1AyqagL_EZjUx7qOcT2TcFU9/view",
+    "https://drive.google.com/file/d/1T_jCZrTkPt4QiL1O936hiKU_5KNGaAUl/view",
+    "https://drive.google.com/file/d/1EiFUMkd2S-DdtAkYDjjX71OJRcxrh36z/view",
+    "https://drive.google.com/file/d/1TklBkW2uokAN1AFa1fcBNCewfgeg7MTJ/view",
+    "https://drive.google.com/file/d/1KRohDIkoFmPAprJL8u8odY_ocJ2A770h/view",
+    "https://drive.google.com/file/d/1LTt8DTzIdToz8icmBxIqKQuZ6giXrmkj/view",
+    "https://drive.google.com/file/d/1fPjwK1K-QGax6sFecOdTYp0gxnh-0B8p/view",
+    "https://drive.google.com/file/d/13nJIdimTfdV2GR-CpMv-o-HXOpn1Hs96/view",
+    "https://drive.google.com/file/d/1j8CwdoKQtF9rwwyZPUD_T9gm1LKDexnI/view",
+    "https://drive.google.com/file/d/1yEqx1IiWLOuCT08KYb_vzVWCXQ2w6dFs/view",
+    "https://drive.google.com/file/d/1qDc426tV_-sGeP-BLcpkZ25vQZCGwI3Q/view",
+    "https://drive.google.com/file/d/1VxqJPA1OYkr0Mjaj-M_LGRd3SgFKLJEc/view",
+    "https://drive.google.com/file/d/1_RKlWGFhVisIexfj20tzRZScvvUEGHUw/view",
+    "https://drive.google.com/file/d/1yyiRSitKdYusc5XR-FdJYLbma1Z0rbFz/view",
+    "https://drive.google.com/file/d/1eIe-QGJN6DP0ns5CRUdxA7kZEts1D65E/view",
+    "https://drive.google.com/file/d/1F2lw9MZfSKc5C9Wu-k5Lqllsm-sh92Dw/view",
+    "https://drive.google.com/file/d/1qki25Pl4jONQQZixHHmpa5qPbm4OLtEF/view",
+    "https://drive.google.com/file/d/1wbCvukAS2EldzCl3ex7tDmk_TWDEqVtS/view",
+    "https://drive.google.com/file/d/1WIIoWiYzjTmQU52lmZgBYrqFlHT5NUXa/view",
+    "https://drive.google.com/file/d/1NFoXSC32Wre30wwRrzWREEqaYbBWpVqO/view"
+   ],
+   "start": "2026-12-26T12:10:00Z"
+  }
+ ]
+}

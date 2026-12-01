@@ -38,7 +38,7 @@ const LABELS = "ABCDE";
 export async function createTrialBatch(a: TrialBatchInput) {
   validateCaption(a.caption);
   if (!a.hooks.length) throw new Error("Pass at least one hook.");
-  if (!a.clipPool.length) throw new Error("Pass the footage links in clip_pool.");
+  if (!a.clipPool.length) throw new Error("No footage: pass clip_pool links, or clip_tags that match tagged clips (broll_library).");
   const n = Math.max(1, Math.min(a.variants, 5));
 
   // Tracks: given ids, or search once and give each variant a different one.

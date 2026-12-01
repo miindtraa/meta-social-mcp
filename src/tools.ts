@@ -16,6 +16,7 @@ import * as research from "./research.js";
 import * as viral from "./viral.js";
 import { startBroll, clipUsage } from "./broll.js";
 import { createTrialBatch, findBatch, batchView, scheduleBatch, trialReport } from "./trials.js";
+import { contactSheet, tagClips, listLibrary, poolByTags } from "./library.js";
 
 function reelResult(j: RenderJob | undefined) {
   if (!j) return { content: [{ type: "text" as const, text: "No render with that id." }], isError: true };
@@ -1214,6 +1215,73 @@ export function registerTools(server: McpServer) {
     run(async ({ clips }) => clips.map((c) => ({ clip: c, ...clipUsage(c) }))),
   );
 
+  server.registerTool(
+    "broll_contact_sheet",
+    {
+      title: "See many B-roll clips at once",
+      description:
+        "A numbered grid of stills for up to 36 footage links (Drive thumbnails, or a frame from the video), with any saved tags and use counts, so a whole folder can be judged and tagged in one look. Follow with broll_tag.",
+      inputSchema: {
+        clips: z.array(z.string()).min(1).max(36),
+        columns: z.number().int().min(3).max(9).default(6),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ clips, columns }) => {
+      try {
+        const r = await contactSheet(clips, columns);
+        return {
+          content: [
+            { type: "text", text: JSON.stringify({ clips: clips.map((c, i) => ({ n: i + 1, clip: c })), missing: r.missing }, null, 1) },
+            { type: "image", data: r.image, mimeType: "image/jpeg" },
+          ],
+        };
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "broll_tag",
+    {
+      title: "Tag B-roll clips",
+      description:
+        "Save mood and topic tags for footage links (e.g. calm, nature, meditation, journaling, founder, amaey, pankaj, session, ai-energy, brain, stress, joy, money, relationship, morning). skip=true keeps a clip out of every reel. Tags drive clip_tags in trial_batch_create.",
+      inputSchema: {
+        items: z
+          .array(
+            z.object({
+              clip: z.string(),
+              tags: z.array(z.string()).max(12).optional(),
+              note: z.string().max(200).optional(),
+              skip: z.boolean().optional(),
+              faces: z.boolean().optional().describe("A face is the main thing in frame"),
+            }),
+          )
+          .min(1)
+          .max(100),
+      },
+      annotations: LOCAL,
+    },
+    run(async ({ items }) => tagClips(items)),
+  );
+
+  server.registerTool(
+    "broll_library",
+    {
+      title: "Tagged B-roll library",
+      description: "List tagged footage, optionally only clips with any of the given tags, least used first, with a count per tag.",
+      inputSchema: {
+        tags: z.array(z.string()).optional(),
+        include_skipped: z.boolean().default(false),
+        limit: z.number().int().min(1).max(500).default(100),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    run(async ({ tags, include_skipped, limit }) => listLibrary(tags, include_skipped, limit)),
+  );
+
   function batchResult(view: ReturnType<typeof batchView>, extra: Record<string, unknown> = {}) {
     const content: any[] = [{ type: "text", text: scrubTokens(JSON.stringify({ ...view, ...extra }, null, 1)) }];
     for (const v of view.variants) {
@@ -1249,7 +1317,8 @@ export function registerTools(server: McpServer) {
         first_comment: z.string().optional(),
         hooks: z.array(z.string()).min(1).max(5).describe("One on-screen hook per variant; reused in turn if fewer than variants"),
         lines: z.array(z.string()).max(4).optional().describe("Optional follow-up on-screen texts shared by all variants"),
-        clip_pool: z.array(z.string()).min(1).max(60).describe("Footage links to choose from (Google Drive files shared 'Anyone with the link')"),
+        clip_pool: z.array(z.string()).max(60).optional().describe("Footage links to choose from (Google Drive files shared 'Anyone with the link')"),
+        clip_tags: z.array(z.string()).optional().describe("Or pick footage from the tagged library: clips with any of these tags, least used first"),
         clips_per_reel: z.number().int().min(1).max(6).default(3),
         variants: z.number().int().min(1).max(5).default(3),
         seconds: z.number().min(3).max(60).default(9),
@@ -1280,7 +1349,7 @@ export function registerTools(server: McpServer) {
           firstComment: a.first_comment,
           hooks: a.hooks,
           lines: a.lines,
-          clipPool: a.clip_pool,
+          clipPool: a.clip_pool?.length ? a.clip_pool : a.clip_tags?.length ? poolByTags(a.clip_tags) : [],
           clipsPerReel: a.clips_per_reel,
           variants: a.variants,
           seconds: a.seconds,

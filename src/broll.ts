@@ -460,7 +460,7 @@ async function renderBroll(job: RenderJob, s: BrollSpec) {
       "-filter_complex", f.join(";"),
       "-map", "[vout]", ...audioMap,
       "-t", total.toFixed(2), "-r", String(FPS),
-      "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+      "-c:v", "libx264", "-preset", process.env.RENDER_PRESET || "superfast", "-crf", "20", "-pix_fmt", "yuv420p",
       "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", file,
     );
     job.progress = 55;

@@ -28,7 +28,7 @@ export interface BrollSpec {
   lines?: string[]; // optional follow-up texts shown one after another after the hook
   keyword?: string; // comment keyword shown as a pill for the last seconds
   textStyle?: "sticker" | "box" | "shadow" | "accent";
-  position?: "top" | "middle" | "bottom";
+  position?: "auto" | "top" | "middle" | "bottom"; // auto = top unless that covers a face
   accent?: string;
   font?: string;
   handle?: string; // shown small under the text when set
@@ -51,6 +51,9 @@ const LOTUS_ROSE = "#D94F78";
 const W = 1080;
 const H = 1920;
 const FPS = 30;
+const TOP_SAFE = 300; // studio safe zone: nothing readable in the top 250 px
+const BOTTOM_SAFE = H - 420; // ...or the bottom 420 px
+const PILL_TOP = 1230;
 
 /** A stable key per clip so we can tell when the same footage is reused. */
 export function clipKey(source: string) {
@@ -106,7 +109,7 @@ function overlayHtml(s: BrollSpec) {
   const fontUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font)}:wght@600;700;800;900&display=block`;
   const style = s.textStyle || "sticker";
   // Safe zones (studio rule): nothing readable in the top 250 px or bottom 420 px of a 9:16 frame.
-  const top = s.position === "middle" ? "50%" : s.position === "bottom" ? "auto" : "300px";
+  const top = s.position === "middle" ? "50%" : s.position === "bottom" ? "auto" : `${TOP_SAFE}px`;
   const bottom = s.position === "bottom" ? "560px" : "auto";
   const shift = s.position === "middle" ? "translateY(-50%)" : "none";
   return `<!doctype html><html><head><meta charset="utf-8"><link href="${fontUrl}" rel="stylesheet"><style>
@@ -153,6 +156,7 @@ async function textCards(s: BrollSpec, texts: string[], dir: string) {
     await page.setContent(overlayHtml(s), { waitUntil: "networkidle" });
     await page.evaluate("document.fonts.ready");
     const out: string[] = [];
+    const boxes: { top: number; height: number }[] = [];
     for (let i = 0; i < texts.length; i++) {
       // Each line of the text becomes its own highlighted strip, like Instagram's text tool.
       const style = s.textStyle || "sticker";
@@ -164,6 +168,7 @@ async function textCards(s: BrollSpec, texts: string[], dir: string) {
       const f = path.join(dir, `text${i}.png`);
       await page.screenshot({ path: f, type: "png", omitBackground: true });
       out.push(f);
+      boxes.push(await page.evaluate("(() => { const r = document.getElementById('t').getBoundingClientRect(); return { top: r.top, height: r.height }; })()"));
     }
     let pill: string | undefined;
     if (s.keyword) {
@@ -171,7 +176,7 @@ async function textCards(s: BrollSpec, texts: string[], dir: string) {
       pill = path.join(dir, "pill.png");
       await page.screenshot({ path: pill, type: "png", omitBackground: true });
     }
-    return { cards: out, pill };
+    return { cards: out, pill, boxes };
   } finally {
     await browser.close().catch(() => undefined);
   }
@@ -186,6 +191,48 @@ async function download(source: string, dir: string, name: string) {
   const p = path.join(dir, name + ext);
   fs.writeFileSync(p, f.bytes);
   return p;
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/** Faces in the part of a clip that is used, mapped into the 1080x1920 frame after the cover crop. */
+async function facesInClip(file: string, start: number, secs: number): Promise<Box[]> {
+  const script = path.join(process.cwd(), "scripts", "faces.py");
+  if (!fs.existsSync(script)) return [];
+  try {
+    const out = await run("python3", [script, file, String(start), String(secs), "4"]);
+    const r = JSON.parse(out.trim().split("\n").pop() || "{}");
+    if (!r.w || !r.h) return [];
+    const k = Math.max(W / r.w, H / r.h);
+    const ox = (r.w * k - W) / 2;
+    const oy = (r.h * k - H) / 2;
+    return (r.faces as number[][]).map(([x, y, w, h]) => {
+      // Pad for hair and chin so text does not sit on the forehead.
+      const pw = w * k * 0.2;
+      const ph = h * k * 0.3;
+      return { x: x * k - ox - pw, y: y * k - oy - ph, w: w * k + 2 * pw, h: h * k + 2 * ph };
+    });
+  } catch {
+    return [];
+  }
+}
+
+/** Picks the card's top edge: the highest spot in the safe zone that covers the least face. */
+function placeCard(height: number, faces: Box[], keepAbove: number) {
+  const maxTop = Math.max(TOP_SAFE, keepAbove - height - 20);
+  let best = TOP_SAFE;
+  let bestHit = Infinity;
+  for (let top = TOP_SAFE; top <= maxTop; top += 20) {
+    const hit = faces.reduce((a, f) => {
+      const ov = Math.max(0, Math.min(top + height, f.y + f.h) - Math.max(top, f.y));
+      return a + ov * Math.min(f.w, W);
+    }, 0);
+    if (hit < bestHit - 1) {
+      bestHit = hit;
+      best = top;
+    }
+  }
+  return best;
 }
 
 async function hasAudio(file: string) {
@@ -237,7 +284,30 @@ async function renderBroll(job: RenderJob, s: BrollSpec) {
 
     // 2. Text cards
     const texts = [s.hook, ...(s.lines || [])].map((t) => t.trim()).filter(Boolean);
-    const { cards, pill } = await textCards(s, texts, dir);
+    const { cards, pill, boxes } = await textCards(s, texts, dir);
+    job.progress = 40;
+
+    // Studio rule: text never over a face. In auto mode each card moves down from the top
+    // safe line until it clears the faces found in the footage (staying above the pill).
+    const offsets = cards.map(() => 0);
+    const facesFound: number[] = [];
+    if ((s.position || "auto") === "auto") {
+      let at = 0;
+      const perClip: { from: number; to: number; faces: Box[] }[] = [];
+      for (const p of plan) {
+        const faces = await facesInClip(p.file, p.start, Math.min(p.need, 6));
+        perClip.push({ from: at, to: at + p.need, faces });
+        at += p.need;
+      }
+      const keepAbove = pill ? PILL_TOP : BOTTOM_SAFE;
+      boxes.forEach((b, i) => {
+        const from = texts.length === 1 ? 0 : (i * total) / texts.length;
+        const to = texts.length === 1 ? total : ((i + 1) * total) / texts.length;
+        const faces = perClip.filter((c) => c.to > from && c.from < to).flatMap((c) => c.faces);
+        facesFound.push(faces.length);
+        offsets[i] = Math.round(placeCard(b.height, faces, keepAbove) - b.top);
+      });
+    }
     job.progress = 45;
 
     // Timing: with follow-up lines the texts share the reel; otherwise the hook stays on screen.
@@ -284,7 +354,7 @@ async function renderBroll(job: RenderJob, s: BrollSpec) {
       f.push(
         `[${firstCard + i}:v]format=rgba,fade=t=in:st=${from.toFixed(2)}:d=${fadeIn}:alpha=1,fade=t=out:st=${Math.max(from, to - 0.15).toFixed(2)}:d=0.15:alpha=1[t${i}]`,
       );
-      f.push(`[${last}][t${i}]overlay=0:0:enable='between(t,${from.toFixed(2)},${to.toFixed(2)})'[b${i + 1}]`);
+      f.push(`[${last}][t${i}]overlay=0:${offsets[i]}:enable='between(t,${from.toFixed(2)},${to.toFixed(2)})'[b${i + 1}]`);
       last = `b${i + 1}`;
     });
     if (pill) {
@@ -330,6 +400,7 @@ async function renderBroll(job: RenderJob, s: BrollSpec) {
     job.file = file;
     job.cover = cover;
     job.seconds = Math.round(total * 10) / 10;
+    if (facesFound.some((n) => n > 0)) (job as any).textMovedForFaces = offsets;
     job.publicUrl = publishRendered(file, job);
     job.coverUrl = publishRendered(cover, job);
     job.status = "done";

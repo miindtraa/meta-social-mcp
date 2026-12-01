@@ -1156,7 +1156,7 @@ export function registerTools(server: McpServer) {
           .default("sticker")
           .describe("sticker = the studio's Headline sticker (one Warm White rounded card, Near Black text); box = white strip per line (Instagram text tool look); shadow = Warm White text with a soft shadow; accent = Lotus Rose strips. Wrap keywords in **double stars**: Heritage Gold on light cards, bright yellow over footage"),
         grade: z.boolean().default(true).describe("Gentle warm grade so mixed clips match (studio colour match)"),
-        position: z.enum(["top", "middle", "bottom"]).default("top"),
+        position: z.enum(["auto", "top", "middle", "bottom"]).default("auto").describe("auto = under the top safe line, moved down only as far as needed to keep text off faces in the footage"),
         accent: z.string().optional(),
         font: z.string().optional().describe("Google Font; default = first brand font"),
         show_handle: z.boolean().default(false),
@@ -1255,7 +1255,7 @@ export function registerTools(server: McpServer) {
         seconds: z.number().min(3).max(60).default(9),
         keyword: z.string().optional().describe("Comment keyword shown as a pill at the end; must match a live keyword automation (SuperProfile or autoreply rule)"),
         text_style: z.enum(["sticker", "box", "shadow", "accent"]).default("sticker"),
-        position: z.enum(["top", "middle", "bottom"]).default("top"),
+        position: z.enum(["auto", "top", "middle", "bottom"]).default("auto"),
         music_ids: z.array(z.string()).max(5).optional().describe("Instagram music ids from audio_search, one per variant in turn"),
         music_query: z.string().optional().describe("Or a mood/genre; each variant gets a different matching track"),
         graduation: z

@@ -27,7 +27,7 @@ export interface BrollSpec {
   hook: string; // on-screen text
   lines?: string[]; // optional follow-up texts shown one after another after the hook
   keyword?: string; // comment keyword shown as a pill for the last seconds
-  textStyle?: "box" | "shadow" | "accent";
+  textStyle?: "sticker" | "box" | "shadow" | "accent";
   position?: "top" | "middle" | "bottom";
   accent?: string;
   font?: string;
@@ -36,7 +36,17 @@ export interface BrollSpec {
   musicVolume?: number;
   keepClipAudio?: boolean; // keep the first clip's own sound
   darken?: number; // 0-0.5, dims footage so text reads; default depends on style
+  grade?: boolean; // gentle warm grade so phone, stock and AI clips match (studio rule); default true
 }
+
+// Miindtraa x NQH palette (video studio STYLE.md): Warm White over footage, Near Black text,
+// bright yellow keywords only over footage or dark boxes, Heritage Gold keywords on light cards,
+// Lotus Rose for the call-to-action pill.
+const WARM_WHITE = "#FFFDFC";
+const NEAR_BLACK = "#211B18";
+const YELLOW = "#FFD700";
+const HERITAGE_GOLD = "#A77A2E";
+const LOTUS_ROSE = "#D94F78";
 
 const W = 1080;
 const H = 1920;
@@ -76,6 +86,11 @@ function esc(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+/** Escapes text and turns **word** into a highlighted keyword. */
+function markup(s: string) {
+  return esc(s).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
+}
+
 function fontSize(text: string) {
   const n = text.length;
   if (n <= 28) return 84;
@@ -87,10 +102,11 @@ function fontSize(text: string) {
 
 function overlayHtml(s: BrollSpec) {
   const font = s.font || "Inter";
-  const accent = s.accent || "#E4572E";
+  const accent = s.accent || LOTUS_ROSE;
   const fontUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font)}:wght@600;700;800;900&display=block`;
-  const style = s.textStyle || "box";
-  const top = s.position === "middle" ? "50%" : s.position === "bottom" ? "auto" : "330px";
+  const style = s.textStyle || "sticker";
+  // Safe zones (studio rule): nothing readable in the top 250 px or bottom 420 px of a 9:16 frame.
+  const top = s.position === "middle" ? "50%" : s.position === "bottom" ? "auto" : "300px";
   const bottom = s.position === "bottom" ? "560px" : "auto";
   const shift = s.position === "middle" ? "translateY(-50%)" : "none";
   return `<!doctype html><html><head><meta charset="utf-8"><link href="${fontUrl}" rel="stylesheet"><style>
@@ -99,12 +115,15 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:transparent}
 body{font-family:'${font}','Inter',system-ui,'Noto Color Emoji',sans-serif}
 #t{position:absolute;left:80px;right:80px;top:${top};bottom:${bottom};transform:${shift};text-align:center}
 #t .tx{font-weight:800;line-height:1.42;letter-spacing:-.01em}
-.box .tx span{background:#fff;color:#111;padding:.08em .32em;border-radius:.22em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sticker .tx{display:inline-block;background:${WARM_WHITE};color:${NEAR_BLACK};padding:30px 44px 34px;border-radius:30px;box-shadow:0 14px 40px rgba(33,27,24,.28);line-height:1.22;max-width:920px}
+.sticker .k,.box .k{color:${HERITAGE_GOLD}}
+.box .tx span{background:${WARM_WHITE};color:${NEAR_BLACK};padding:.08em .32em;border-radius:.22em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .accent .tx span{background:${accent};color:#fff;padding:.08em .32em;border-radius:.22em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.shadow .tx{color:#fff;line-height:1.18;text-shadow:0 3px 6px rgba(0,0,0,.85),0 0 28px rgba(0,0,0,.65)}
+.shadow .tx{color:${WARM_WHITE};line-height:1.18;text-shadow:0 3px 6px rgba(33,27,24,.9),0 0 28px rgba(33,27,24,.7)}
+.shadow .k,.accent .k{color:${YELLOW};text-shadow:0 2px 0 ${NEAR_BLACK},0 0 18px rgba(33,27,24,.8)}
 .hd{margin-top:28px;font-size:34px;font-weight:700;color:#fff;opacity:.9;text-shadow:0 2px 10px rgba(0,0,0,.8)}
 #p{position:absolute;left:0;right:0;top:1230px;display:none;justify-content:center}
-#p div{background:${accent};color:#fff;font-weight:900;font-size:70px;padding:24px 52px;border-radius:120px;box-shadow:0 18px 50px rgba(0,0,0,.35);white-space:nowrap}
+#p div{background:${accent};color:${WARM_WHITE};font-weight:900;font-size:70px;padding:24px 52px;border-radius:120px;box-shadow:0 18px 50px rgba(0,0,0,.35);white-space:nowrap}
 </style></head><body><div id="t" class="${style}"></div><div id="p"><div></div></div>
 <script>
 window.showText = (html, size, handle) => {
@@ -136,11 +155,12 @@ async function textCards(s: BrollSpec, texts: string[], dir: string) {
     const out: string[] = [];
     for (let i = 0; i < texts.length; i++) {
       // Each line of the text becomes its own highlighted strip, like Instagram's text tool.
-      const html = texts[i]
-        .split(/\n+/)
-        .map((l) => `<span>${esc(l.trim())}</span>`)
-        .join("<br>");
-      await page.evaluate(([h, z, hd]: [string, number, string]) => (window as any).showText(h, z, hd), [html, fontSize(texts[i]), i === 0 && s.handle ? esc(s.handle) : ""]);
+      const style = s.textStyle || "sticker";
+      const lines = texts[i].split(/\n+/).map((l) => markup(l.trim()));
+      // Strip styles highlight each line on its own; the sticker is one card around all of it.
+      const html = style === "box" || style === "accent" ? lines.map((l) => `<span>${l}</span>`).join("<br>") : lines.join("<br>");
+      const size = fontSize(texts[i].replace(/\*\*/g, "")) - (style === "sticker" ? 6 : 0);
+      await page.evaluate(([h, z, hd]: [string, number, string]) => (window as any).showText(h, z, hd), [html, size, i === 0 && s.handle ? esc(s.handle) : ""]);
       const f = path.join(dir, `text${i}.png`);
       await page.screenshot({ path: f, type: "png", omitBackground: true });
       out.push(f);
@@ -231,8 +251,10 @@ async function renderBroll(job: RenderJob, s: BrollSpec) {
           });
 
     // 3. One ffmpeg pass: trim/crop each clip, join, dim, lay the cards on top.
-    const style = s.textStyle || "box";
-    const dim = s.darken ?? (style === "shadow" ? 0.12 : 0.04);
+    const style = s.textStyle || "sticker";
+    const dim = s.darken ?? (style === "shadow" ? 0.12 : 0.03);
+    // Studio colour match: one gentle warm grade over mixed phone, stock and AI footage.
+    const grade = s.grade === false ? "" : ",colorbalance=rs=0.03:gs=0.01:bs=-0.035:rm=0.02:bm=-0.02,eq=saturation=0.94";
     const args = ["-y", "-loglevel", "error"];
     plan.forEach((p) => {
       if (p.loop) args.push("-stream_loop", "-1");
@@ -254,7 +276,7 @@ async function renderBroll(job: RenderJob, s: BrollSpec) {
         `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${FPS},format=yuv420p,trim=duration=${p.need.toFixed(2)},setpts=PTS-STARTPTS[c${i}]`,
       );
     });
-    f.push(`${plan.map((_, i) => `[c${i}]`).join("")}concat=n=${plan.length}:v=1:a=0,trim=duration=${total.toFixed(2)},eq=brightness=${(-dim).toFixed(2)}[b0]`);
+    f.push(`${plan.map((_, i) => `[c${i}]`).join("")}concat=n=${plan.length}:v=1:a=0,trim=duration=${total.toFixed(2)},eq=brightness=${(-dim).toFixed(2)}${grade}[b0]`);
     let last = "b0";
     cards.forEach((_, i) => {
       const { from, to } = slots[i];

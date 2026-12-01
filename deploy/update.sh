@@ -37,6 +37,12 @@ mkdir -p data
 STAMP=data/.last-build
 head=$(git rev-parse HEAD)
 if [[ "$(cat "$STAMP" 2>/dev/null || true)" != "$head" || "${1:-}" == "--force" ]]; then
+  # A rebuild restarts the app and loses any reel being rendered. If a render started in the last
+  # 20 minutes is still running, wait for the next hourly run (older ones are treated as stuck).
+  if [[ "${1:-}" != "--force" ]] && find data/renders -name job.json -mmin -20 -print0 2>/dev/null | xargs -0 -r grep -l '"status": "rendering"' | grep -q .; then
+    log "a render is in progress; will update next hour"
+    exit 0
+  fi
   log "building $(git rev-parse --short HEAD)"
   if $SUDO docker compose up -d --build; then
     echo "$head" > "$STAMP"

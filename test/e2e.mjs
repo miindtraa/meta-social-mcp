@@ -257,6 +257,16 @@ await test("growth_audit returns findings and competitor comparison", async () =
   assert.ok(json.cadence.postsPerWeekLast60Days >= 0);
 });
 
+await test("profile_audit reads the grid, keyword health and app-only steps", async () => {
+  await call("brand_profile_set", { comment_keywords_all_posts: ["MORNING"], dm_keywords: ["TRIBE"], retired_terms: ["Readiness Score"] });
+  const { json } = await call("profile_audit", { tiles: 9 });
+  assert.equal(json.grid.tilesChecked, 2);
+  assert.ok(json.tiles[0].position === 1 && typeof json.tiles[0].views === "number");
+  assert.ok(json.appOnly.some((s) => /Highlights/.test(s)));
+  const { json: brand } = await call("brand_profile_get", {});
+  assert.deepEqual(brand.keywordRegistry.commentAllPosts, ["MORNING"]);
+});
+
 await test("schedule_post with run_at 'best' books a sensible local time", async () => {
   const { json } = await call("schedule_post", { run_at: "best", type: "image", media: ["https://x.com/b.jpg"], caption: "best" });
   const ist = (d) => new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(d);

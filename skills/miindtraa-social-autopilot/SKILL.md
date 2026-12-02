@@ -26,6 +26,7 @@ Once a week also run `niche_discover` (auto_track_top 2 or 3) so the radar keeps
 
 ### 2. Weekly: audit, then plan
 1. `growth_audit` with 3 to 5 competitor or peer handles the user names (or ones you found earlier).
+   Also run `profile_audit` (pass the content ids from SuperProfile `list_automations` as `automated_post_ids`): it shows what a visitor meets on the grid, strong posts buried below row 3, weak top tiles, and captions whose comment keyword nothing answers. Fix dead keywords by adding a post automation or changing the caption to a live keyword ("DM us TRIBE"). Pins, grid order, highlights and bio links are app-only.
 2. Report in three short parts: what works (winner hooks, best format, best day and hour), what holds the account back (findings), and the first 3 posts to make.
 3. Research before ideas:
    - Keep 5 to 15 peer accounts tracked with `competitor_track` (healers, coaches, therapists, wellness creators the user names, plus ones found in hook_bank results). The server checks them every 4 hours and measures how fast each post gains views.

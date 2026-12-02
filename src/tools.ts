@@ -6,6 +6,7 @@ import { config } from "./config.js";
 import { GraphError, explainGraphError, graphDelete, graphGet, graphPost } from "./graph.js";
 import { listAccounts, resolveAccount } from "./accounts.js";
 import { db, save, newId, nowIso, type MediaItem, type PostSpec, type BrandProfile } from "./store.js";
+import { profileAudit } from "./profile.js";
 import * as ig from "./instagram.js";
 import * as fb from "./facebook.js";
 import { publishSpec, runAutoReplies, runPending, runScheduler, tokenStatus } from "./automation.js";
@@ -258,12 +259,23 @@ export function registerTools(server: McpServer) {
         hashtags: z.array(z.string()).optional(),
         links: z.record(z.string(), z.string()).optional(),
         notes: z.string().optional(),
+        comment_keywords_all_posts: z.array(z.string()).optional().describe("Comment keywords answered on every post (e.g. SuperProfile all-posts automations)"),
+        dm_keywords: z.array(z.string()).optional().describe("Keywords answered only when sent as a DM"),
+        automated_post_ids: z.array(z.string()).optional().describe("Media ids that have their own comment automation"),
+        retired_terms: z.array(z.string()).optional().describe("Words or offers that must not appear in live captions"),
       },
       annotations: LOCAL,
     },
     run(async (a) => {
       const key = await accountKey(a.account);
       const cur: BrandProfile = db().brands[key] || {};
+      const regIn = {
+        commentAllPosts: a.comment_keywords_all_posts,
+        dmKeywords: a.dm_keywords,
+        automatedPostIds: a.automated_post_ids,
+        retiredTerms: a.retired_terms,
+      };
+      const regChanged = Object.values(regIn).some((v) => v !== undefined);
       const next: BrandProfile = {
         ...cur,
         ...Object.fromEntries(
@@ -281,6 +293,15 @@ export function registerTools(server: McpServer) {
             notes: a.notes,
           }).filter(([, v]) => v !== undefined),
         ),
+        ...(regChanged
+          ? {
+              keywordRegistry: {
+                ...(cur.keywordRegistry || {}),
+                ...Object.fromEntries(Object.entries(regIn).filter(([, v]) => v !== undefined)),
+                updatedAt: nowIso(),
+              },
+            }
+          : {}),
         updatedAt: nowIso(),
       };
       db().brands[key] = next;
@@ -1459,6 +1480,33 @@ export function registerTools(server: McpServer) {
       annotations: RO,
     },
     run(({ competitors, posts, account }) => growthAudit(account, competitors, posts, process.env.TIMEZONE || "UTC")),
+  );
+
+  server.registerTool(
+    "profile_audit",
+    {
+      title: "Profile audit (grid, pins, keywords)",
+      description:
+        "Audit the profile the way a visitor from a viral reel meets it: the first grid tiles (trial reels that never reached the grid are skipped), strong posts buried below row 3, weak tiles on top, every 'comment X' or 'DM us X' in a caption checked against the live keyword setup (dead CTAs), retired offers in captions, and bio link taps per 1,000 reached. Keywords come from the brand profile's keyword registry (brand_profile_set comment_keywords_all_posts, dm_keywords, automated_post_ids, retired_terms) or from these inputs; pass automated_post_ids from SuperProfile list_automations contentIds for an exact check. Pins, highlights, grid order and bio links are not in Meta's API: the result lists them as app steps.",
+      inputSchema: {
+        tiles: z.number().int().min(9).max(60).default(36),
+        automated_post_ids: z.array(z.string()).optional(),
+        comment_keywords_all_posts: z.array(z.string()).optional(),
+        dm_keywords: z.array(z.string()).optional(),
+        retired_terms: z.array(z.string()).optional(),
+        account,
+      },
+      annotations: RO,
+    },
+    run((a) =>
+      profileAudit(a.account, {
+        tiles: a.tiles,
+        automatedPostIds: a.automated_post_ids,
+        commentAllPosts: a.comment_keywords_all_posts,
+        dmKeywords: a.dm_keywords,
+        retiredTerms: a.retired_terms,
+      }),
+    ),
   );
 
   // ===== Deep competitor research =====

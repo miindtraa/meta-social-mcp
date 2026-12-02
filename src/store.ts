@@ -17,6 +17,15 @@ export interface BrandProfile {
   hashtags?: string[];
   links?: Record<string, string>;
   notes?: string;
+  // Which keywords really answer: comment keywords live on every post, DM-only keywords,
+  // posts with their own comment automation, and words that mean a retired offer.
+  keywordRegistry?: {
+    commentAllPosts?: string[];
+    dmKeywords?: string[];
+    automatedPostIds?: string[];
+    retiredTerms?: string[];
+    updatedAt?: string;
+  };
   updatedAt?: string;
 }
 

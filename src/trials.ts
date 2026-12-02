@@ -5,7 +5,7 @@
  * pattern feeds the next batch.
  */
 import { db, save, newId, nowIso, type Draft, type PostSpec, type TrialBatch, type TrialVariant } from "./store.js";
-import { startBroll, pickClips, clipKey, type BrollSpec } from "./broll.js";
+import { startBroll, pickClips, clipKey, untaggedFaceClips, type BrollSpec } from "./broll.js";
 import { getJob } from "./reel.js";
 import { igAudioSearch, igMediaInsights, validateCaption } from "./instagram.js";
 import { bestSlot } from "./growth.js";
@@ -94,7 +94,11 @@ export async function createTrialBatch(a: TrialBatchInput) {
   }
   db().trials.push(batch);
   save();
-  return { batch, musicNote };
+  const untagged = untaggedFaceClips(a.clipPool);
+  const footageNote = untagged.length
+    ? `${untagged.length} clip(s) in the pool show a face but have no speaker tag (amaey, pankaj or duo). Each was kept alone so people never mix inside a reel; tag them with broll_tag for better 2-clip reels.`
+    : undefined;
+  return { batch, musicNote, footageNote };
 }
 
 function draftFor(batch: TrialBatch, v: TrialVariant, file: string, cover?: string): Draft {

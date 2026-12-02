@@ -1247,7 +1247,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Tag B-roll clips",
       description:
-        "Save mood and topic tags for footage links (e.g. calm, nature, meditation, journaling, founder, amaey, pankaj, session, ai-energy, brain, stress, joy, money, relationship, morning). skip=true keeps a clip out of every reel. Tags drive clip_tags in trial_batch_create.",
+        "Save mood and topic tags for footage links (e.g. calm, nature, meditation, journaling, founder, amaey, pankaj, duo, session, ai-energy, brain, stress, joy, money, relationship, morning). Tags replace the clip's existing tags, so send the full list. Speaker tags amaey, pankaj or duo keep one person per reel: only add them when the user has said who is on camera, never from a face. skip=true keeps a clip out of every reel. Tags drive clip_tags in trial_batch_create.",
       inputSchema: {
         items: z
           .array(
@@ -1341,7 +1341,7 @@ export function registerTools(server: McpServer) {
       try {
         const acc = await resolveAccount(a.account, true);
         const brand: BrandProfile = db().brands[acc.igId!] || {};
-        const { batch, musicNote } = await createTrialBatch({
+        const { batch, musicNote, footageNote } = await createTrialBatch({
           name: a.name,
           account: acc.igId!,
           accountRef: a.account,
@@ -1364,6 +1364,7 @@ export function registerTools(server: McpServer) {
         const b = await waitBatch(batch.id, a.wait_seconds);
         return batchResult(batchView(b), {
           musicNote,
+          footageNote,
           next:
             b.status === "rendering"
               ? "Still rendering. Call trial_batch_status with this batchId in a minute."

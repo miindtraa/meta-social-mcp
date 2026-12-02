@@ -76,13 +76,55 @@ export function markClipsUsed(sources: string[], renderId: string) {
   save();
 }
 
-/** Picks `n` clips from a pool, least used first, skipping any in `avoid`. Keeps pool order on ties. */
+/** Speaker tags in the B-roll library. Set by a person who knows who is on camera, never guessed from faces. */
+export const SPEAKER_TAGS = ["amaey", "pankaj", "duo"] as const;
+
+/**
+ * Who is on camera in a clip, from its library tags: "amaey", "pankaj", "duo", "none" (no face is
+ * the main subject: scenery, hands, feet) or "unknown" (a face, but nobody has said whose).
+ */
+export function clipSpeaker(source: string): string {
+  const entry = ((db() as any).brollLibrary || {})[clipKey(source)] as { tags?: string[]; faces?: boolean } | undefined;
+  const tags = entry?.tags || [];
+  for (const t of SPEAKER_TAGS) if (tags.includes(t)) return t;
+  if (entry && entry.faces === false) return "none";
+  return "unknown";
+}
+
+/**
+ * Picks `n` clips from a pool, least used first, skipping any in `avoid`. Keeps pool order on ties.
+ * One person per reel: hooks are first-person ("I'm in my 30s and still..."), so a reel never cuts
+ * from Amaey to Pankaj. All picked clips share one speaker, plus any no-face clips. A face clip with
+ * no speaker tag is treated as its own person, so it is never paired with another face clip.
+ * Returns fewer than `n` clips rather than mixing people.
+ */
 export function pickClips(pool: string[], n: number, avoid: Set<string> = new Set()) {
   const uniq = [...new Map(pool.map((s) => [clipKey(s), s])).values()];
   const ranked = uniq
     .map((s, i) => ({ s, i, used: clipUsage(s).count, avoided: avoid.has(clipKey(s)) ? 1 : 0 }))
     .sort((a, b) => a.avoided - b.avoided || a.used - b.used || a.i - b.i);
-  return ranked.slice(0, n).map((x) => x.s);
+  const person = (s: string) => {
+    const sp = clipSpeaker(s);
+    return sp === "unknown" ? `unknown:${clipKey(s)}` : sp;
+  };
+  const out: string[] = [];
+  let who: string | undefined; // the one person in this reel, once a face clip is picked
+  for (const x of ranked) {
+    if (out.length >= n) break;
+    const p = person(x.s);
+    if (p === "none") {
+      out.push(x.s);
+      continue;
+    }
+    if (who === undefined) who = p;
+    if (p === who) out.push(x.s);
+  }
+  return out;
+}
+
+/** Face clips in a pool that nobody has tagged with a speaker yet. */
+export function untaggedFaceClips(pool: string[]) {
+  return [...new Set(pool)].filter((s) => clipSpeaker(s) === "unknown");
 }
 
 function esc(s: string) {

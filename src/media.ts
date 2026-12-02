@@ -134,5 +134,11 @@ export async function videoInput(source: string): Promise<{ url?: string; bytes?
     if (!d.needsRehost) return { url: d.url };
   }
   const file = await readBytes(source);
+  // Prefer handing Instagram a public video_url. With upload_type=resumable Instagram accepted
+  // trial_params and audio_configuration without an error but ignored both: the 1 and 2 Dec 2026
+  // trial reels landed on the grid as normal reels with "Original audio". Meta documents both
+  // parameters on the video_url flow. Resumable stays as the fallback when there is no public host.
+  const hosted = hostLocally(file.bytes, path.extname(file.filename) || ".mp4");
+  if (hosted) return { url: hosted };
   return { bytes: file.bytes };
 }

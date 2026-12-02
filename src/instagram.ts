@@ -105,7 +105,7 @@ function commonParams(spec: PostSpec, o: Opt, kind: "feed" | "reel" | "story") {
 }
 
 export type PublishResult =
-  | { status: "published"; platform: "instagram"; mediaId: string; permalink?: string; firstCommentId?: string; facebook?: unknown; trialCheck?: { ok?: boolean; held?: string[]; note: string } }
+  | { status: "published"; platform: "instagram"; mediaId: string; permalink?: string; firstCommentId?: string; facebook?: unknown; trialCheck?: { ok?: boolean; held?: string[]; note: string }; musicCheck?: { ok?: boolean; note: string } }
   | { status: "processing"; platform: "instagram"; containerId: string; note: string };
 
 export async function igPublish(spec: PostSpec, ctx: { scheduleId?: string; draftId?: string } = {}): Promise<PublishResult> {
@@ -220,7 +220,36 @@ export async function finishPublish(acc: Account & { igId: string }, containerId
   }
   logActivity("publish", `instagram ${spec.type} ${mediaId} ${permalink || ""}`);
   const trialCheck = await checkTrialReel(acc, mediaId, spec);
-  return { status: "published", platform: "instagram", mediaId, permalink, firstCommentId, facebook, ...(trialCheck ? { trialCheck } : {}) };
+  const musicCheck = await checkMusic(acc, mediaId, spec);
+  return {
+    status: "published",
+    platform: "instagram",
+    mediaId,
+    permalink,
+    firstCommentId,
+    facebook,
+    ...(trialCheck ? { trialCheck } : {}),
+    ...(musicCheck ? { musicCheck } : {}),
+  };
+}
+
+/**
+ * When a reel was sent with Instagram music, read media_audio_type back. MUSIC means the track
+ * was attached; ORIGINAL_SOUND means Instagram dropped it (the reel plays silent if the render
+ * had no audio). Logged loudly so the daily run can report it.
+ */
+async function checkMusic(acc: Account & { igId: string }, mediaId: string, spec: PostSpec) {
+  const o = (spec.options || {}) as Opt;
+  if (spec.type !== "reel" || !o.musicId) return undefined;
+  let type: string | undefined;
+  try {
+    type = (await graphGet(mediaId, { fields: "media_audio_type" }, acc.pageToken)).media_audio_type;
+  } catch {
+    return { ok: undefined, note: "Could not read back the reel's audio type. Check the music in the app." };
+  }
+  if (!type || type === "MUSIC") return { ok: true, note: `Instagram reports audio type ${type || "unknown"}.` };
+  logActivity("music_missing", `instagram reel ${mediaId}: music ${o.musicId} was not attached (audio type ${type}).`);
+  return { ok: false, note: `Instagram did not attach the music (audio type ${type}).` };
 }
 
 /**

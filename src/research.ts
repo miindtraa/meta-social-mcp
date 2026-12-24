@@ -17,6 +17,7 @@ import { hookOf, insightsSafe } from "./instagram.js";
 import { readBytes } from "./media.js";
 import { newId } from "./store.js";
 import { hookPattern, powerWords } from "./hooks.js";
+import { lowInteraction } from "./signals.js";
 
 // ---------- small helpers ----------
 
@@ -228,6 +229,7 @@ function accountStats(t: Tracked, days: number, tz: string) {
       views24h: valueAt(m.samples, born, 24, "views"),
       views72h: valueAt(m.samples, born, 72, "views"),
       comments24h: valueAt(m.samples, born, 24, "comments"),
+      caution: lowInteraction(s),
       permalink: m.permalink,
       score: s.views ?? eng, // views when Meta shows them, else engagement
     };
@@ -313,7 +315,7 @@ export function hookBank(days: number, limit: number, includeSelf: boolean, form
     .filter((r, i, arr) => arr.findIndex((x) => x.permalink === r.permalink) === i)
     .filter((r) => !format || r.format === format)
     .sort((a: any, b: any) => (b.vsTheirMedian || 0) - (a.vsTheirMedian || 0));
-  return all.slice(0, limit).map((r: any) => ({ hook: r.hook, pattern: hookPattern(r.hook), powerWords: powerWords(r.hook), account: r.account, format: r.format, vsTheirMedian: r.vsTheirMedian, views: r.views, comments: r.comments, cta: r.cta, permalink: r.permalink, date: r.date.slice(0, 10) }));
+  return all.slice(0, limit).map((r: any) => ({ hook: r.hook, pattern: hookPattern(r.hook), powerWords: powerWords(r.hook), account: r.account, format: r.format, vsTheirMedian: r.vsTheirMedian, views: r.views, comments: r.comments, cta: r.cta, caution: r.caution, permalink: r.permalink, date: r.date.slice(0, 10) }));
 }
 
 // ---------- Viral radar: what is breaking out across every tracked account right now ----------
@@ -390,7 +392,7 @@ export function viralRadar(opts: { days: number; minMultiple: number; limit: num
       : null,
     next:
       "For the top reels, run analyze_post (username + permalink) to see the first 3 seconds, pacing and script. Turn each into a Miindtraa version: keep the pattern, clause order and any number (ours, and real), swap only the charged words for our own. Never copy their words or footage. Then hook_score each option.",
-    note: "Built from this server's own checks every few hours. Other accounts' reach, saves and watch time are private to them.",
+    note: "Built from this server's own checks every few hours. Other accounts' reach, saves and watch time are private to them. A hit with a caution has many views and almost no likes or comments, which is how paid reach usually looks: do not model it before watching it.",
   };
 }
 

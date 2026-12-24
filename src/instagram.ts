@@ -4,6 +4,7 @@ import { igAccount, resolveAccount, type Account } from "./accounts.js";
 import { detectKind, publicImageUrl, videoInput } from "./media.js";
 import { db, save, nowIso, logActivity, type PostSpec } from "./store.js";
 import { fbPublish } from "./facebook.js";
+import { skipBands, skipVerdict } from "./signals.js";
 
 export const MEDIA_FIELDS =
   "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url";
@@ -433,13 +434,13 @@ export async function igAccountInsights(
 
 export async function igPerformanceReport(account: string | undefined, count: number, timezone: string) {
   const acc = await igAccount(account);
-  const media = (await graphAll(`${acc.igId}/media`, { fields: MEDIA_FIELDS, limit: 50 }, count, acc.pageToken)).filter(
+  const media = (await graphAll(`${acc.igId}/media`, { fields: `${MEDIA_FIELDS},is_shared_to_feed`, limit: 50 }, count, acc.pageToken)).filter(
     (m) => m.media_product_type !== "STORY",
   );
   const rows = await mapLimit(media, 5, async (m: any) => {
     const metrics =
       m.media_product_type === "REELS"
-        ? ["views", "reach", "saved", "shares", "total_interactions", "ig_reels_avg_watch_time"]
+        ? ["views", "reach", "saved", "shares", "total_interactions", "ig_reels_avg_watch_time", "reels_skip_rate"]
         : ["views", "reach", "saved", "shares", "total_interactions"];
     const r = await insightsSafe(m.id, metrics, {}, acc.pageToken);
     const v = r.metrics as Record<string, number>;
@@ -456,6 +457,10 @@ export async function igPerformanceReport(account: string | undefined, count: nu
       saves: v.saved ?? 0,
       shares: v.shares ?? 0,
       avgWatchSec: v.ig_reels_avg_watch_time ? Math.round(v.ig_reels_avg_watch_time / 100) / 10 : undefined,
+      skipRatePct: v.reels_skip_rate != null ? Number(v.reels_skip_rate) : undefined,
+      skipVerdict: skipVerdict(v.reels_skip_rate),
+      // Reels kept off the grid are trial reels (or were removed from it): judge them apart.
+      lane: m.media_product_type !== "REELS" ? undefined : m.is_shared_to_feed === false ? "off-grid (trial)" : "grid",
       saveRate: v.reach ? Math.round(((v.saved ?? 0) / v.reach) * 10000) / 100 : 0,
       shareRate: v.reach ? Math.round(((v.shares ?? 0) / v.reach) * 10000) / 100 : 0,
     };
@@ -469,6 +474,18 @@ export async function igPerformanceReport(account: string | undefined, count: nu
   for (const f of ["reel", "carousel", "image"]) {
     const fr = rows.filter((r) => r.format === f);
     if (fr.length) byFormat[f] = { posts: fr.length, medianViews: median(fr.map((r) => r.views)) };
+  }
+  const byLane: Record<string, { posts: number; medianViews: number; medianSkipRatePct: number | null; under200Views: number }> = {};
+  for (const lane of ["grid", "off-grid (trial)"]) {
+    const lr = rows.filter((r) => r.lane === lane);
+    const skips = lr.map((r) => r.skipRatePct).filter((x): x is number => x != null);
+    if (lr.length)
+      byLane[lane] = {
+        posts: lr.length,
+        medianViews: median(lr.map((r) => r.views)),
+        medianSkipRatePct: skips.length ? median(skips) : null,
+        under200Views: lr.filter((r) => r.views < 200).length,
+      };
   }
   const dayFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: timezone });
   const hourFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: timezone });
@@ -491,6 +508,8 @@ export async function igPerformanceReport(account: string | undefined, count: nu
     medianSaveRatePct: median(rows.map((r) => r.saveRate)),
     medianShareRatePct: median(rows.map((r) => r.shareRate)),
     byFormat,
+    byLane,
+    skipRateBands: skipBands(rows),
     bestDays: summarize(byDay),
     bestHours: summarize(byHour).slice(0, 6),
     timezone,

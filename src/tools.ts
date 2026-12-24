@@ -337,7 +337,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Account audit: winners and flops",
       description:
-        "Audit your own recent posts: views, reach, saves, shares, watch time; flags winners (1.5x median views or more) and flops (half or less), best formats, days and hours.",
+        "Audit your own recent posts: views, reach, saves, shares, watch time and skip rate (share of plays swiped away at the start); flags winners (1.5x median views or more) and flops (half or less), compares grid reels with off-grid trial reels, shows views per skip-rate band, best formats, days and hours.",
       inputSchema: {
         posts: z.number().int().min(5).max(100).default(30),
         timezone: z.string().optional().describe("IANA zone for day/hour analysis, e.g. Asia/Kolkata"),

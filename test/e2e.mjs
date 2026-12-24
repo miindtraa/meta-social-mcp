@@ -151,6 +151,7 @@ await test("performance report labels winners/flops", async () => {
   const { json } = await call("ig_performance_report", { posts: 10 });
   assert.equal(json.postsAnalysed, 2);
   assert.ok(json.bestDays.length);
+  assert.ok(json.byLane.grid || json.byLane["off-grid (trial)"], "reels are split by lane");
 });
 
 await test("brand profile merge", async () => {

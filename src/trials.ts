@@ -9,6 +9,7 @@ import { startBroll, pickClips, clipKey, untaggedFaceClips, type BrollSpec } fro
 import { getJob } from "./reel.js";
 import { igAudioSearch, igMediaInsights, validateCaption } from "./instagram.js";
 import { bestSlot } from "./growth.js";
+import { skipVerdict, SKIP_KEEP, SKIP_DROP } from "./signals.js";
 
 export interface TrialBatchInput {
   name?: string;
@@ -276,6 +277,7 @@ export async function trialReport(b: TrialBatch, accountRef?: string) {
       saves,
       avgWatchSec: m.ig_reels_avg_watch_time ? Math.round(Number(m.ig_reels_avg_watch_time) / 100) / 10 : undefined,
       skipRate: m.reels_skip_rate,
+      skipVerdict: skipVerdict(m.reels_skip_rate),
       // Shares and saves say more about reach on Instagram than likes, so they weigh more.
       score: Math.round(views + 25 * shares + 20 * saves + 8 * comments + 2 * likes),
       error: ins.error,
@@ -304,7 +306,9 @@ export async function trialReport(b: TrialBatch, accountRef?: string) {
           b.graduation === "MANUAL"
             ? `Share variant ${winner.variant} to followers in the Instagram app (Professional dashboard > Trial reels > Share to everyone).`
             : `Variant ${winner.variant} graduates to followers automatically if Instagram judges it performed well; check it in the app.`,
-          `Next batch: keep variant ${winner.variant}'s hook pattern and music mood, test new footage and 2 new hook lines against it.`,
+          winner.skipVerdict === "drop"
+            ? `No real winner: even the best variant was skipped by ${winner.skipRate}% (drop at ${SKIP_DROP}% or more, keep under ${SKIP_KEEP}%). Change the first frame, the footage and the idea; do not repeat this reel.`
+            : `Next batch: keep variant ${winner.variant}'s hook pattern and music mood, test new footage and 2 new hook lines against it.`,
         ]
       : [],
   };

@@ -438,6 +438,41 @@ function cleanup(j: Job) {
   j.file = undefined;
 }
 
+// ---------- files sent straight to the server ----------
+
+const INBOX = path.join(config.dataDir, "youtube-inbox");
+const MAX_FILE = Number(process.env.YT_MAX_FILE_BYTES || 8e9);
+
+export async function receiveFile(req: NodeJS.ReadableStream & { headers: Record<string, any> }, name: string) {
+  fs.mkdirSync(INBOX, { recursive: true });
+  // Forget files nobody used within 3 days.
+  for (const f of fs.readdirSync(INBOX)) {
+    const p = path.join(INBOX, f);
+    if (Date.now() - fs.statSync(p).mtimeMs > 3 * 864e5) fs.rmSync(p, { force: true });
+  }
+  const ext = (path.extname(name).toLowerCase().match(/^\.[a-z0-9]{2,5}$/) || [".mp4"])[0];
+  const size = Number(req.headers["content-length"] || 0);
+  if (size > MAX_FILE) throw new Error(`The file is over ${(MAX_FILE / 1e9).toFixed(0)} GB.`);
+  const free = fs.statfsSync(INBOX);
+  if (size && free.bavail * free.bsize < size * 2 + 1e9) throw new Error("The server has too little free disk for this file.");
+  const file = path.join(INBOX, `${crypto.randomBytes(12).toString("hex")}${ext}`);
+  let got = 0;
+  const counter = new (await import("node:stream")).Transform({
+    transform(chunk, _e, cb) {
+      got += chunk.length;
+      cb(got > MAX_FILE ? new Error("The file is too big.") : null, chunk);
+    },
+  });
+  try {
+    await pipeline(req, counter, fs.createWriteStream(file, { mode: 0o600 }));
+    if (size && got !== size) throw new Error("The file arrived incomplete. Send it again.");
+  } catch (e) {
+    fs.rmSync(file, { force: true });
+    throw e;
+  }
+  return { source: file, bytes: got, next: "Pass source to youtube_publish. The server deletes it after the upload, or after 3 days if unused." };
+}
+
 async function download(j: Job) {
   j.status = "downloading";
   touch(j);
@@ -448,7 +483,9 @@ async function download(j: Job) {
     if (config.transport === "http" && !p.startsWith(config.dataDir + path.sep)) throw new Error("Use a link (Google Drive, Dropbox, Descript export), not a file path.");
     if (!fs.existsSync(p)) throw new Error(`File not found: ${p}`);
     j.file = path.join(WORK_DIR, j.id);
-    fs.copyFileSync(p, j.file);
+    // A file sent to the inbox is moved, not copied, so a big video does not take twice the disk.
+    if (p.startsWith(INBOX + path.sep)) fs.renameSync(p, j.file);
+    else fs.copyFileSync(p, j.file);
   } else {
     const res = await fetch(directUrl(src).url, { redirect: "follow" });
     if (!res.ok || !res.body) throw new Error(`Could not download the video (HTTP ${res.status}). Check the link is shared with "Anyone with the link".`);

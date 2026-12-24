@@ -86,6 +86,15 @@ ${yt.hasClient() ? `<form method="post" action="${here}/again"><button>Sign in a
     }
   };
 
+  // Claude sends a finished video from the user's computer here, then passes the returned path to youtube_publish.
+  app.put("/youtube/file/:secret", guard, async (req, res) => {
+    try {
+      res.json(await yt.receiveFile(req, String(req.query.name || "video.mp4")));
+    } catch (e: any) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
   // Google sends the browser here. The single-use state value proves the sign-in began on the private page.
   app.get("/youtube/callback", (req, res) => finish(res, new URL(req.originalUrl, "http://x").searchParams));
   app.post("/youtube/setup/:secret/finish", guard, form, (req, res) => {

@@ -34,3 +34,7 @@ YouTube has no API for **cards, end screens, a Short's related video or pinning 
 - Data: `data/youtube-auth.json` (sign-in, mode 600) and `data/youtube.json` (jobs and Studio tasks). Neither is in git.
 - An upload interrupted by a restart continues where it stopped and never makes a second video.
 - Videos cannot be deleted through these tools, on purpose.
+
+## Sending a file from the computer
+
+`PUT https://<server>/youtube/file/<MCP_PATH_SECRET>?name=video.mp4` with the file as the body returns `{source}`. Pass that `source` to `youtube_publish`. The file is moved into the upload and removed afterwards; unused files are removed after 3 days.

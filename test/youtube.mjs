@@ -325,6 +325,21 @@ await test("captions download, unanswered comments and analytics", async () => {
   assert.equal((await call("youtube_videos")).length, 3);
 });
 
+await test("a file sent straight to the server uploads, and the inbox copy is gone afterwards", async () => {
+  assert.equal((await fetch(`${site}/youtube/file/wrong`, { method: "PUT", body: "x" })).status, 404);
+  const r = await fetch(`${site}/youtube/file/${SECRET}?name=explore.mp4`, { method: "PUT", body: fs.readFileSync(short), headers: { "Content-Type": "application/octet-stream" } });
+  const sent = await r.json();
+  assert.equal(sent.bytes, fs.statSync(short).size);
+  const { jobId: id } = await call("youtube_publish", { source: sent.source, title: "From the laptop", description: "d" });
+  const j = await until(async () => {
+    const v = await call("youtube_jobs", { job_id: id });
+    return v.status === "done" && v;
+  }, "inbox upload");
+  assert.ok(j.videoId);
+  assert.equal(fs.existsSync(sent.source), false);
+  assert.deepEqual(fs.readdirSync(path.join(tmp, "data", "youtube")), []);
+});
+
 await test("raw API calls cannot delete or leave YouTube's address", async () => {
   assert.ok((await raw("youtube_api_request", { method: "DELETE", resource: "videos", query: { id: vid } })).error);
   assert.ok((await raw("youtube_api_request", { resource: "../../token" })).error);

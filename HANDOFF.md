@@ -93,7 +93,7 @@ Runs on its own on the server: scheduled posts (every minute), comment-to-DM rul
 ## 7. Honest limits
 - Other accounts: only public Business/Creator accounts. Their reach, saves, watch time and stories are private to them (for every tool, Ootto included). The connector measures their momentum by checking every 4 hours. For a competitor's story, screen-record it and use `analyze_video`.
 - Reels whose music is licensed: Instagram withholds the video file; screen-record and use `analyze_video`.
-- Not built yet: YouTube Shorts and TikTok posting, built-in voice cloning and AI avatars (use Descript or the clone-founder workflow and pass the file as `voiceover` or `background_video`).
+- YouTube is covered in `YOUTUBE.md`. Not built yet: TikTok posting, built-in voice cloning and AI avatars (use Descript or the clone-founder workflow and pass the file as `voiceover` or `background_video`).
 - Hashtag search needs Meta's Instagram Public Content Access feature (App Review).
 
 ## 8. If something goes wrong
